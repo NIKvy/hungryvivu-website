@@ -3,115 +3,240 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Terms of Use — Hungry Vivu</title>
+    <title>Hungry Vivu — Your Calm Virtual Pet</title>
+    <meta name="description" content="Feed emotions, not just food. Hungry Vivu is a cozy virtual pet game where every balloon pop makes your creature smile.">
+    <meta property="og:title" content="Hungry Vivu — Your Calm Virtual Pet">
+    <meta property="og:description" content="Feed emotions, not just food. A cozy virtual pet that lives in your phone.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://hungryvivu.com">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
+
         body {
             font-family: 'Nunito', -apple-system, sans-serif;
-            background: #faf8fc;
-            color: #3a2a4a;
-            line-height: 1.7;
-        }
-        .header {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
             background: linear-gradient(165deg, #b8dff8 0%, #f4e8f0 40%, #fce4d6 100%);
-            padding: 2.5rem 1.5rem 2rem;
-            text-align: center;
-        }
-        .header a {
-            text-decoration: none;
-            color: #9b5ae8;
-            font-weight: 800;
-            font-size: 0.95rem;
-        }
-        .header h1 {
-            font-size: 1.8rem;
-            font-weight: 900;
             color: #3a2a4a;
-            margin-top: 0.5rem;
+            overflow: hidden;
+            position: relative;
         }
-        .header .date {
-            font-size: 0.85rem;
-            color: #8a7a9a;
-            font-weight: 600;
-            margin-top: 0.25rem;
+
+        body::before, body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            opacity: 0.10;
+            pointer-events: none;
         }
-        .content {
-            max-width: 640px;
-            margin: 0 auto;
-            padding: 2rem 1.5rem 4rem;
+        body::before {
+            width: 280px; height: 280px;
+            background: #f55a8a;
+            top: -60px; right: -40px;
+            animation: drift 18s ease-in-out infinite;
         }
-        h2 {
-            font-size: 1.15rem;
-            font-weight: 800;
-            color: #5a3a8a;
-            margin: 2rem 0 0.5rem;
+        body::after {
+            width: 200px; height: 200px;
+            background: #b87aed;
+            bottom: 160px; left: -50px;
+            animation: drift 22s ease-in-out infinite reverse;
         }
-        p { margin-bottom: 0.9rem; font-weight: 400; font-size: 0.95rem; }
-        ul { margin: 0.5rem 0 1rem 1.5rem; font-size: 0.95rem; }
-        li { margin-bottom: 0.3rem; }
-        a { color: #9b5ae8; }
-        .contact-block { background: #f3f0f8; border-radius: 12px; padding: 1rem 1.2rem; margin-top: 0.5rem; font-size: 0.93rem; }
-        .footer {
+
+        @keyframes drift {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(20px, 15px); }
+        }
+
+        .container {
             text-align: center;
-            padding: 2rem;
-            font-size: 0.8rem;
-            color: #b0a0c0;
+            padding: 2rem 2rem 0;
+            max-width: 420px;
+            position: relative;
+            z-index: 1;
+            margin-bottom: 100px;
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 0.4rem;
+            background: linear-gradient(135deg, #e84a7a, #9b5ae8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 1.15rem;
             font-weight: 700;
+            color: #7a6a8a;
+            margin-bottom: 2rem;
+        }
+
+        .coming-soon {
+            display: inline-block;
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: white;
+            background: linear-gradient(135deg, #e84a7a, #b85ae8);
+            padding: 0.7rem 2rem;
+            border-radius: 50px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 18px rgba(180, 80, 200, 0.25);
+        }
+
+        .links {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .links a {
+            color: #9b7ab8;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 700;
+            transition: color 0.2s;
+        }
+        .links a:hover { color: #e84a7a; }
+
+        /* ── Vivu peeking from bottom — top half only ── */
+        .vivu-wrap {
+            position: fixed;
+            bottom: -110px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 2;
+            animation: peek 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s both;
+        }
+
+        @keyframes peek {
+            from { bottom: -220px; }
+            to   { bottom: -110px; }
+        }
+
+        .vivu {
+            width: 240px;
+            height: 240px;
+            background: linear-gradient(150deg, #ffe8e5 0%, #fdd6cf 50%, #f8c8c0 100%);
+            border-radius: 50%;
+            position: relative;
+            box-shadow:
+                0 -6px 40px rgba(240, 120, 140, 0.12),
+                0 -2px 15px rgba(240, 120, 140, 0.08),
+                inset 0 -6px 16px rgba(0,0,0,0.03);
+            animation: breathe 4s ease-in-out infinite;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        /* Eyes — white sclera + black pupil + glint */
+        .vivu .eye {
+            position: absolute;
+            top: 60px;
+            width: 40px;
+            height: 40px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+        }
+        .vivu .eye.left { left: 50px; }
+        .vivu .eye.right { right: 50px; }
+
+        .vivu .eye::before {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #2a2a2a;
+            border-radius: 50%;
+            top: 13px;
+            left: 12px;
+            animation: look 7s ease-in-out infinite;
+        }
+        .vivu .eye.right::before { animation-delay: -0.15s; }
+
+        .vivu .eye::after {
+            content: '';
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: white;
+            border-radius: 50%;
+            top: 14px;
+            left: 10px;
+            z-index: 1;
+        }
+
+        @keyframes look {
+            0%, 30% { transform: translate(0, 0); }
+            40% { transform: translate(5px, -1px); }
+            50% { transform: translate(5px, 2px); }
+            60% { transform: translate(-4px, 1px); }
+            70%, 100% { transform: translate(0, 0); }
+        }
+
+        /* Blush */
+        .vivu .blush {
+            position: absolute;
+            top: 96px;
+            width: 28px;
+            height: 15px;
+            background: rgba(255, 150, 160, 0.38);
+            border-radius: 50%;
+        }
+        .vivu .blush.left { left: 28px; }
+        .vivu .blush.right { right: 28px; }
+
+        footer {
+            position: fixed;
+            bottom: 12px;
+            font-size: 0.72rem;
+            color: rgba(160, 140, 180, 0.5);
+            font-weight: 700;
+            z-index: 1;
         }
     </style>
 </head>
 <body>
-    <div class="header">
-        <a href="/">&#8592; Hungry Vivu</a>
-        <h1>Terms of Use</h1>
-        <p class="date">Effective date: March 3, 2026</p>
-    </div>
+    <div class="container">
+        <h1>Hungry Vivu</h1>
+        <p class="subtitle">Feed emotions, not just food.</p>
 
-    <div class="content">
-        <p>Welcome to Hungry Vivu ("the App"). By downloading, installing, or using the App, you agree to these Terms of Use. If you do not agree, please do not use the App.</p>
+        <div class="coming-soon">Coming Soon to the App Store</div>
 
-        <h2>Use of the App</h2>
-        <p>Hungry Vivu is a virtual pet game intended for personal, non-commercial entertainment. You may use the App on any Apple device you own or control, subject to Apple's App Store terms. You agree not to reverse engineer, modify, distribute, or create derivative works based on the App.</p>
+        <!-- Replace with App Store badge after launch:
+        <div class="badge">
+            <a href="https://apps.apple.com/app/idYOUR_APP_ID">
+                <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store">
+            </a>
+        </div>
+        -->
 
-        <h2>Intellectual Property</h2>
-        <p>All content in the App — including but not limited to artwork, animations, characters, sounds, music, text, and game design — is the property of Mykola Viunyk and is protected by copyright and intellectual property laws. "Hungry Vivu" and the Vivu character are trademarks of Mykola Viunyk.</p>
-
-        <h2>In-App Purchases</h2>
-        <p>The App may offer optional in-app purchases ("IAP") including virtual coins, premium features, and cosmetic items. All purchases are processed through the Apple App Store and are subject to Apple's terms and refund policies. Virtual items have no real-world monetary value and cannot be transferred, traded, or refunded through us. Purchases are tied to your Apple ID.</p>
-
-        <h2>Virtual Currency and Items</h2>
-        <p>Coins, skins, and other virtual items earned or purchased in the App exist only within the App and have no cash value. We reserve the right to modify the game economy, pricing, and availability of virtual items at any time. Game progress is stored locally on your device; we are not responsible for data loss due to device changes, deletion, or malfunction.</p>
-
-        <h2>User Conduct</h2>
-        <p>You agree to use the App in accordance with applicable laws. The App is a single-player experience with no user-generated content or social features, so standard community guidelines do not currently apply.</p>
-
-        <h2>Availability and Updates</h2>
-        <p>We may update, modify, or discontinue the App at any time without notice. We do not guarantee the App will always be available or error-free. Updates may be required to continue using the App.</p>
-
-        <h2>Disclaimer of Warranties</h2>
-        <p>The App is provided "as is" without warranties of any kind, express or implied. We do not warrant that the App will meet your expectations, be uninterrupted, secure, or error-free. To the fullest extent permitted by law, we disclaim all warranties including implied warranties of merchantability and fitness for a particular purpose.</p>
-
-        <h2>Limitation of Liability</h2>
-        <p>To the maximum extent permitted by applicable law, Mykola Viunyk shall not be liable for any indirect, incidental, special, consequential, or punitive damages arising from your use of or inability to use the App. Our total liability for any claim related to the App shall not exceed the amount you paid for in-app purchases in the 12 months preceding the claim.</p>
-
-        <h2>Governing Law</h2>
-        <p>These terms are governed by the laws of the State of California, United States, without regard to conflict of law principles.</p>
-
-        <h2>Changes to These Terms</h2>
-        <p>We may update these terms from time to time. Changes will be posted on this page with an updated effective date. Your continued use of the App after changes constitutes acceptance of the revised terms.</p>
-
-        <h2>Contact Us</h2>
-        <p>If you have questions about these terms, please contact us:</p>
-        <div class="contact-block">
-            Mykola Viunyk<br>
-            421 N Pass Ave, Apt 10<br>
-            Burbank, CA 91505<br>
-            <a href="mailto:hello@hungryvivu.com">hello@hungryvivu.com</a>
+        <div class="links">
+            <a href="/privacy">Privacy Policy</a>
+            <a href="/terms">Terms of Use</a>
         </div>
     </div>
 
-    <div class="footer">&copy; 2026 Hungry Vivu&trade;</div>
+    <div class="vivu-wrap">
+        <div class="vivu">
+            <div class="eye left"></div>
+            <div class="eye right"></div>
+            <div class="blush left"></div>
+            <div class="blush right"></div>
+        </div>
+    </div>
+
+    <footer>&copy; 2026 Hungry Vivu&trade;</footer>
 </body>
 </html>
