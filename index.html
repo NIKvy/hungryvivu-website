@@ -3,240 +3,270 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hungry Vivu — Your Calm Virtual Pet</title>
-    <meta name="description" content="Feed emotions, not just food. Hungry Vivu is a cozy virtual pet game where every balloon pop makes your creature smile.">
-    <meta property="og:title" content="Hungry Vivu — Your Calm Virtual Pet">
-    <meta property="og:description" content="Feed emotions, not just food. A cozy virtual pet that lives in your phone.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://hungryvivu.com">
+    <title>Support — Hungry Vivu</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg: #f8f5ff;
+            --card: #ffffff;
+            --primary: #a78bfa;
+            --primary-dark: #7c5bbf;
+            --text: #2d2640;
+            --text-muted: #6b6280;
+            --accent: #f0e6ff;
+            --border: #e8e0f4;
+            --success: #6ee7b7;
+        }
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            font-family: 'Nunito', -apple-system, sans-serif;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            background: linear-gradient(165deg, #b8dff8 0%, #f4e8f0 40%, #fce4d6 100%);
-            color: #3a2a4a;
-            overflow: hidden;
-            position: relative;
-        }
-
-        body::before, body::after {
-            content: '';
-            position: fixed;
-            border-radius: 50%;
-            opacity: 0.10;
-            pointer-events: none;
-        }
-        body::before {
-            width: 280px; height: 280px;
-            background: #f55a8a;
-            top: -60px; right: -40px;
-            animation: drift 18s ease-in-out infinite;
-        }
-        body::after {
-            width: 200px; height: 200px;
-            background: #b87aed;
-            bottom: 160px; left: -50px;
-            animation: drift 22s ease-in-out infinite reverse;
-        }
-
-        @keyframes drift {
-            0%, 100% { transform: translate(0, 0); }
-            50% { transform: translate(20px, 15px); }
+            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.65;
+            -webkit-font-smoothing: antialiased;
         }
 
         .container {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 48px 24px 80px;
+        }
+
+        .logo-area {
             text-align: center;
-            padding: 2rem 2rem 0;
-            max-width: 420px;
-            position: relative;
-            z-index: 1;
-            margin-bottom: 100px;
+            margin-bottom: 40px;
         }
 
-        h1 {
-            font-size: 2.8rem;
-            font-weight: 900;
-            line-height: 1.1;
-            margin-bottom: 0.4rem;
-            background: linear-gradient(135deg, #e84a7a, #9b5ae8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .subtitle {
-            font-size: 1.15rem;
-            font-weight: 700;
-            color: #7a6a8a;
-            margin-bottom: 2rem;
-        }
-
-        .coming-soon {
-            display: inline-block;
-            font-size: 0.95rem;
-            font-weight: 800;
-            color: white;
-            background: linear-gradient(135deg, #e84a7a, #b85ae8);
-            padding: 0.7rem 2rem;
-            border-radius: 50px;
-            margin-bottom: 2rem;
-            box-shadow: 0 4px 18px rgba(180, 80, 200, 0.25);
-        }
-
-        .links {
-            display: flex;
-            gap: 1.5rem;
+        .logo-area .icon {
+            display: inline-flex;
+            align-items: center;
             justify-content: center;
-            flex-wrap: wrap;
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, #c4b5fd, #a78bfa);
+            border-radius: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px rgba(167, 139, 250, 0.3);
         }
-        .links a {
-            color: #9b7ab8;
+
+        .logo-area .icon span {
+            font-size: 36px;
+        }
+
+        .logo-area h1 {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+
+        .logo-area p {
+            color: var(--text-muted);
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+        }
+
+        .card h2 {
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 16px;
+            color: var(--text);
+        }
+
+        .card p, .card li {
+            font-size: 15px;
+            color: var(--text-muted);
+        }
+
+        .card p + p {
+            margin-top: 12px;
+        }
+
+        /* Contact card */
+        .contact-card {
+            background: linear-gradient(135deg, #f0e6ff, #e8dff8);
+            border: 1px solid #d4c5f0;
+            text-align: center;
+        }
+
+        .contact-card .email-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--card);
+            padding: 12px 24px;
+            border-radius: 12px;
+            margin-top: 12px;
+            border: 1px solid var(--border);
+            transition: transform 0.15s ease;
+        }
+
+        .contact-card .email-badge:hover {
+            transform: translateY(-1px);
+        }
+
+        .contact-card a {
+            color: var(--primary-dark);
+            font-weight: 700;
+            font-size: 16px;
             text-decoration: none;
-            font-size: 0.85rem;
+        }
+
+        .contact-card p {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        /* FAQ section */
+        .faq-item {
+            padding: 16px 0;
+        }
+
+        .faq-item + .faq-item {
+            border-top: 1px solid var(--border);
+        }
+
+        .faq-item h3 {
+            font-size: 15px;
             font-weight: 700;
-            transition: color 0.2s;
-        }
-        .links a:hover { color: #e84a7a; }
-
-        /* ── Vivu peeking from bottom — top half only ── */
-        .vivu-wrap {
-            position: fixed;
-            bottom: -110px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 2;
-            animation: peek 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s both;
+            color: var(--text);
+            margin-bottom: 6px;
         }
 
-        @keyframes peek {
-            from { bottom: -220px; }
-            to   { bottom: -110px; }
+        .faq-item p {
+            font-size: 14px;
+            color: var(--text-muted);
         }
 
-        .vivu {
-            width: 240px;
-            height: 240px;
-            background: linear-gradient(150deg, #ffe8e5 0%, #fdd6cf 50%, #f8c8c0 100%);
-            border-radius: 50%;
-            position: relative;
-            box-shadow:
-                0 -6px 40px rgba(240, 120, 140, 0.12),
-                0 -2px 15px rgba(240, 120, 140, 0.08),
-                inset 0 -6px 16px rgba(0,0,0,0.03);
-            animation: breathe 4s ease-in-out infinite;
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
         }
 
-        @keyframes breathe {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.02); }
+        .footer p {
+            font-size: 13px;
+            color: var(--text-muted);
         }
 
-        /* Eyes — white sclera + black pupil + glint */
-        .vivu .eye {
-            position: absolute;
-            top: 60px;
-            width: 40px;
-            height: 40px;
-            background: white;
-            border-radius: 50%;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
-        }
-        .vivu .eye.left { left: 50px; }
-        .vivu .eye.right { right: 50px; }
-
-        .vivu .eye::before {
-            content: '';
-            position: absolute;
-            width: 16px;
-            height: 16px;
-            background: #2a2a2a;
-            border-radius: 50%;
-            top: 13px;
-            left: 12px;
-            animation: look 7s ease-in-out infinite;
-        }
-        .vivu .eye.right::before { animation-delay: -0.15s; }
-
-        .vivu .eye::after {
-            content: '';
-            position: absolute;
-            width: 5px;
-            height: 5px;
-            background: white;
-            border-radius: 50%;
-            top: 14px;
-            left: 10px;
-            z-index: 1;
+        .footer a {
+            color: var(--primary-dark);
+            text-decoration: none;
+            font-weight: 600;
         }
 
-        @keyframes look {
-            0%, 30% { transform: translate(0, 0); }
-            40% { transform: translate(5px, -1px); }
-            50% { transform: translate(5px, 2px); }
-            60% { transform: translate(-4px, 1px); }
-            70%, 100% { transform: translate(0, 0); }
+        .footer a:hover {
+            text-decoration: underline;
         }
 
-        /* Blush */
-        .vivu .blush {
-            position: absolute;
-            top: 96px;
-            width: 28px;
-            height: 15px;
-            background: rgba(255, 150, 160, 0.38);
-            border-radius: 50%;
+        .footer .links {
+            margin-top: 8px;
         }
-        .vivu .blush.left { left: 28px; }
-        .vivu .blush.right { right: 28px; }
 
-        footer {
-            position: fixed;
-            bottom: 12px;
-            font-size: 0.72rem;
-            color: rgba(160, 140, 180, 0.5);
-            font-weight: 700;
-            z-index: 1;
+        .footer .links a + a::before {
+            content: " · ";
+            color: var(--text-muted);
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Hungry Vivu</h1>
-        <p class="subtitle">Feed emotions, not just food.</p>
 
-        <div class="coming-soon">Coming Soon to the App Store</div>
-
-        <!-- Replace with App Store badge after launch:
-        <div class="badge">
-            <a href="https://apps.apple.com/app/idYOUR_APP_ID">
-                <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store">
-            </a>
+        <div class="logo-area">
+            <div class="icon"><span>🫧</span></div>
+            <h1>Hungry Vivu Support</h1>
+            <p>We're here to help</p>
         </div>
-        -->
 
-        <div class="links">
-            <a href="/privacy">Privacy Policy</a>
-            <a href="/terms">Terms of Use</a>
+        <!-- Contact -->
+        <div class="card contact-card">
+            <h2>📬 Contact Us</h2>
+            <p style="color: var(--text-muted); font-size: 15px;">
+                Have a question, found a bug, or just want to say hi?<br>
+                Reach out and we'll get back to you as soon as possible.
+            </p>
+            <div class="email-badge">
+                <span>✉️</span>
+                <a href="mailto:support@hungryvivu.com">support@hungryvivu.com</a>
+            </div>
+            <p>We typically respond within 24–48 hours.</p>
         </div>
+
+        <!-- FAQ -->
+        <div class="card">
+            <h2>❓ Frequently Asked Questions</h2>
+
+            <div class="faq-item">
+                <h3>How do I feed Vivu?</h3>
+                <p>Tap the colorful balloons floating on screen to pop them! Each balloon carries a different emotion that feeds Vivu and makes it react with unique expressions.</p>
+            </div>
+
+            <div class="faq-item">
+                <h3>How do I unlock new skins?</h3>
+                <p>Earn coins by popping balloons and building combos, then visit the Shop from the Home screen. Some special skins are unlocked through Achievements or available with Vivu Premium.</p>
+            </div>
+
+            <div class="faq-item">
+                <h3>What is Vivu Premium?</h3>
+                <p>Vivu Premium is an optional monthly subscription ($1.99/month) that unlocks exclusive legendary skins including Void, Pearl, and all other legendary-tier cosmetics. You can subscribe and manage your subscription through your Apple ID settings.</p>
+            </div>
+
+            <div class="faq-item">
+                <h3>How do I restore my purchases?</h3>
+                <p>Go to the Shop, scroll down, and tap "Restore Purchases." This will restore any previously purchased coin bundles or active Vivu Premium subscriptions linked to your Apple ID.</p>
+            </div>
+
+            <div class="faq-item">
+                <h3>How do I cancel my subscription?</h3>
+                <p>You can manage or cancel your Vivu Premium subscription at any time through your iPhone's Settings → Apple ID → Subscriptions. Cancellation takes effect at the end of the current billing period.</p>
+            </div>
+
+            <div class="faq-item">
+                <h3>Does Hungry Vivu collect my data?</h3>
+                <p>No. Hungry Vivu is privacy-first. We do not collect personal data, use tracking, run ads, or require accounts. Everything stays on your device. Just you and Vivu.</p>
+            </div>
+
+            <div class="faq-item">
+                <h3>What is Meditation mode?</h3>
+                <p>Meditation mode offers guided breathing sessions with calming Ocean, Rain, or Forest soundscapes. Choose 3, 5, or 10-minute sessions — Vivu meditates along with you.</p>
+            </div>
+
+            <div class="faq-item">
+                <h3>The app is crashing or not loading properly.</h3>
+                <p>Try closing and reopening the app. If the issue persists, make sure you're running the latest version from the App Store. If problems continue, contact us at the email above with your device model and iOS version.</p>
+            </div>
+        </div>
+
+        <!-- System requirements -->
+        <div class="card">
+            <h2>📱 System Requirements</h2>
+            <p>Hungry Vivu requires iOS 18.0 or later. Compatible with iPhone and iPad.</p>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>© 2026 Mykola Viunyk. All rights reserved.</p>
+            <p class="links">
+                <a href="https://hungryvivu.com/privacy">Privacy Policy</a>
+                <a href="https://hungryvivu.com/terms">Terms of Use</a>
+            </p>
+        </div>
+
     </div>
-
-    <div class="vivu-wrap">
-        <div class="vivu">
-            <div class="eye left"></div>
-            <div class="eye right"></div>
-            <div class="blush left"></div>
-            <div class="blush right"></div>
-        </div>
-    </div>
-
-    <footer>&copy; 2026 Hungry Vivu&trade;</footer>
 </body>
 </html>
