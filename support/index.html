@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support — Hungry Vivu</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f8f5ff;
+            --card: #ffffff;
+            --primary: #a78bfa;
+            --primary-dark: #7c5bbf;
+            --text: #2d2640;
+            --text-muted: #6b6280;
+            --accent: #f0e6ff;
+            --border: #e8e0f4;
+            --success: #6ee7b7;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.65;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 48px 24px 80px;
+        }
+
+        .logo-area {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .logo-area .icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, #c4b5fd, #a78bfa);
+            border-radius: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px rgba(167, 139, 250, 0.3);
+        }
+
+        .logo-area .icon span {
+            font-size: 36px;
+        }
+
+        .logo-area h1 {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+
+        .logo-area p {
+            color: var(--text-muted);
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+        }
+
+        .card h2 {
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 16px;
+            color: var(--text);
+        }
+
+        .card p, .card li {
+            font-size: 15px;
+            color: var(--text-muted);
+        }
+
+        .card p + p {
+            margin-top: 12px;
+        }
+
+        /* Contact card */
+        .contact-card {
+            background: linear-gradient(135deg, #f0e6ff, #e8dff8);
+            border: 1px solid #d4c5f0;
+            text-align: center;
+        }
+
+        .contact-card .email-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--card);
+            padding: 12px 24px;
+            border-radius: 12px;
+            margin-top: 12px;
+            border: 1px solid var(--border);
+            transition: transform 0.15s ease;
+        }
+
+        .contact-card .email-badge:hover {
+            transform: translateY(-1px);
+        }
+
+        .contact-card a {
+            color: var(--primary-dark);
+            font-weight: 700;
+            font-size: 16px;
+            text-decoration: none;
+        }
+
+        .contact-card p {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        /* FAQ section */
+        .faq-item {
+            padding: 16px 0;
+        }
+
+        .faq-item + .faq-item {
+            border-top: 1px solid var(--border);
+        }
+
+        .faq-item h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+
+        .faq-item p {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        .footer p {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .footer a {
+            color: var(--primary-dark);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        .footer .links {
+            margin-top: 8px;
+        }
+
+        .footer .links a + a::before {
+            content: " · ";
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <div class="logo-area">
+            <div class="icon"><span>🫧</span></div>
+            <h1>Hungry Vivu Support</h1>
+            <p>We're here to help</p>
+        </div>
+
+        <!-- Contact -->
+        <div class="card contact-card">
+            <h2>📬 Contact Us</h2>
+            <p style="color: var(--text-muted); font-size: 15px;">
+                Have a question, found a bug, or just want to say hi?<br>
+                Reach out and we'll get back to you as soon as possible.
+            </p>
+            <div class="email-badge">
+                <span>✉️</span>
+                <a href="mailto:hello@hungryvivu.com">hello@hungryvivu.com</a>
+            </div>
+            <p>We typically respond within 24–48 hours.</p>
+        </div>
+
+        <!-- FAQ -->
+        <div class="card">
+            <h2>❓ Frequently Asked Questions</h2>
+
+            <div class="faq-item">
+                <h3>How do I feed Vivu?</h3>
+                <p>Tap the colorful balloons floating on screen to pop them! Each balloon carries a different emotion that feeds Vivu and makes it react with unique expressions.</p>
+            </div>
+
+            <div class="faq-item">
+                <h3>How do I unlock new skins?</h3>
+                <p>Earn coins by popping balloons and building combos, then visit the Shop from the Home screen. Some special skins are unlocked through Achievements or available with Vivu Premium.</p>
+            </div>
+
+            <div class="faq-item">
+                <h3>What is Vivu Premium?</h3>
+                <p>Vivu Premium is an optional monthly subscription ($1.99/month) that unlocks exclusive legendary skins including Void, Pearl, and all other legendary-tier cosmetics. You can subscribe and manage your subscription through your Apple ID settings.</p>
+            </div>
+
+            <div class="faq-item">
+                <h3>How do I restore my purchases?</h3>
+                <p>Go to the Shop, scroll down, and tap "Restore Purchases." This will restore any previously purchased coin bundles or active Vivu Premium subscriptions linked to your Apple ID.</p>
+            </div>
+
+            <div class="faq-item">
+                <h3>How do I cancel my subscription?</h3>
+                <p>You can manage or cancel your Vivu Premium subscription at any time through your iPhone's Settings → Apple ID → Subscriptions. Cancellation takes effect at the end of the current billing period.</p>
+            </div>
+
+            <div class="faq-item">
+                <h3>Does Hungry Vivu collect my data?</h3>
+                <p>No. Hungry Vivu is privacy-first. We do not collect personal data, use tracking, run ads, or require accounts. Everything stays on your device. Just you and Vivu.</p>
+            </div>
+
+            <div class="faq-item">
+                <h3>What is Meditation mode?</h3>
+                <p>Meditation mode offers guided breathing sessions with calming Ocean, Rain, or Forest soundscapes. Choose 3, 5, or 10-minute sessions — Vivu meditates along with you.</p>
+            </div>
+
+            <div class="faq-item">
+                <h3>The app is crashing or not loading properly.</h3>
+                <p>Try closing and reopening the app. If the issue persists, make sure you're running the latest version from the App Store. If problems continue, contact us at the email above with your device model and iOS version.</p>
+            </div>
+        </div>
+
+        <!-- System requirements -->
+        <div class="card">
+            <h2>📱 System Requirements</h2>
+            <p>Hungry Vivu requires iOS 18.0 or later. Compatible with iPhone and iPad.</p>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>© 2026 Mykola Viunyk. All rights reserved.</p>
+            <p class="links">
+                <a href="https://hungryvivu.com/privacy">Privacy Po
