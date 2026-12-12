@@ -1,0 +1,8 @@
+# hungryvivu.com: search engines and AI assistants are welcome to read every page.
+# The game's sound files and the build tools are not pages, so they stay out of search results.
+User-agent: *
+Allow: /
+Disallow: /audio/
+Disallow: /tools/
+
+Sitemap: https://hungryvivu.com/sitemap.xml

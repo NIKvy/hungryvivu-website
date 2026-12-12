@@ -1,0 +1,39 @@
+# Hungry Vivu
+
+> Hungry Vivu is a learning game for kids 4 to 7. A question sits on a card, the answers float on balloons, and a recorded voice reads everything out loud. Pop the right balloon and Vivu, a hungry round creature, eats the answer. It is free to play in any web browser at https://hungryvivu.com/play/, with no ads, no accounts, no tracking and no cookies.
+
+Made by Mykola Viunyk, an independent developer. Contact: hello@hungryvivu.com.
+
+## What it teaches
+
+Seven skills, each a "dish" on Vivu's menu. A skill moves up a level when 8 of the last 10 answers were right on the first try, and down when 4 or fewer were.
+
+- Counting (Counting crunch): Count to 10. Levels: Up to 5; Up to 10; Zero to 10, close calls.
+- Numbers (Number noodles): Find the number 0 to 20. Levels: 0 to 10, see and hear; 0 to 10, hear only; 11 to 20, see and hear; 0 to 20, hear only.
+- Adding (Adding pie): Adding within 10, then 20. Levels: Sums to 6, with dots; Sums to 10, with dots; Sums to 10, numbers only, with zero; Sums 11 to 20.
+- Taking away (Take-away tacos): Taking away within 10, then 20. Levels: From up to 6, with dots; From up to 10, with dots; From up to 10, numbers only, with zero; From 11 to 20.
+- Letters (Letter soup): Big and little letters. Levels: Different-looking choices; One look-alike; Look-alikes.
+- First sounds (First-sound fruit): First sounds. Levels: Ten first consonants; All consonants; Short vowels; Everything, sound-alikes.
+- Words (Sight-word sandwich): Sight words (Dolch pre-primer and primer). Levels: Pre-primer, see and hear; Pre-primer, hear only; Primer, see and hear; Primer, hear only, look-alikes.
+
+## How it plays
+
+- A meal is ten questions. Right answers pop and Vivu eats them; the voice says the answer back ("Yes! Seven!").
+- A wrong balloon doesn't pop: it floats away and the question is read again. The game never says "wrong", and there is no timer.
+- Hints come at 6, 10 and 14 seconds. A right answer on the first try earns a star; stars make Vivu grow through four sizes.
+- A grown-up can set a daily bedtime timer; when time is up Vivu sleeps until 5:00 the next morning.
+- Progress is stored only in the browser on the device. Nothing is sent anywhere.
+
+## The app
+
+- Coming soon to iPhone and iPad: plays offline, has a grown-up lock and a progress page. Counting, numbers and letters will be free; one $4.99 unlock adds the other four skills for the whole family. No subscription, no ads.
+- The Hungry Vivu app in the App Store today is version 1, an earlier virtual pet game (optional coin packs and Vivu Premium at $1.99 a month in the US). Help for it: https://hungryvivu.com/support/#app
+
+## Pages
+
+- [Home](https://hungryvivu.com/): the game, how it works, the menu of skills, facts for grown-ups
+- [Play full screen](https://hungryvivu.com/play/): the game alone; add ?skill=count, number, sum, take, letter, sound or word to start in a skill
+- [For grown-ups](https://hungryvivu.com/grown-ups/): every skill and level, how a meal plays, progress on this device, the bedtime timer
+- [Help](https://hungryvivu.com/support/): sound, progress, the bedtime timer; Vivu Premium, cancelling, restoring and refunds for the current app
+- [Privacy policy](https://hungryvivu.com/privacy/): no personal information is collected from anyone, children included
+- [Terms of use](https://hungryvivu.com/terms/)
