@@ -1,7 +1,7 @@
-/*! Hungry Vivu 2.0 web game (pieces P3, P4b and P6), built 2026-12-11.
+/*! Hungry Vivu 2.0 web game (pieces P3, P4b, P6 and P3b), built 2026-12-12.
  *  One file: the Hungry Vivu design kit (the design system's components/bundle.js, unchanged, sha256
- *  b12892c5ba57), the fonts Andika and Bagel Fat One as Latin subsets, the learning spec (hv2-learning-1
- *  1.0.1: seven skills) with its engine, and the game. Its sound (piece P6: the recorded voice,
+ *  b9692e429124), the fonts Andika and Bagel Fat One as Latin subsets, the learning spec (hv2-learning-1
+ *  1.0.2: seven skills) with its engine, and the game. Its sound (piece P6: the recorded voice,
  *  the effects and the music) is the audio/ folder that ships beside this file; without that folder the
  *  game plays its built-in stand-ins and the browser's own voice.
  *  It adds two globals: HungryVivu (the kit) and HungryVivuGame (the game).
@@ -13,7 +13,7 @@
  *  Fonts: Andika, Copyright (c) 2004-2022 SIL International. Bagel Fat One, Copyright 2022 The Bagel Fat
  *  Project Authors. Both under the SIL Open Font License 1.1; the licence texts ship beside this file in licenses/.
  */
-/* @ds-bundle: {"format":4,"namespace":"HungryVivu","components":[{"name":"Vivu"},{"name":"Balloon"},{"name":"QuestionCard"},{"name":"Gumdrops"},{"name":"Pop"},{"name":"SoundWord"},{"name":"Sky"},{"name":"Stars"},{"name":"GrowthBar"},{"name":"PlayButton"},{"name":"Note"},{"name":"Button"},{"name":"IconButton"},{"name":"Icon"},{"name":"Picture"},{"name":"Wordmark"}]} */
+/* @ds-bundle: {"format":4,"namespace":"HungryVivu","components":[{"name":"Vivu"},{"name":"Balloon"},{"name":"QuestionCard"},{"name":"Gumdrops"},{"name":"Pop"},{"name":"SoundWord"},{"name":"Sky"},{"name":"Stars"},{"name":"GrowthBar"},{"name":"PlayButton"},{"name":"Note"},{"name":"Button"},{"name":"IconButton"},{"name":"Icon"},{"name":"Picture"},{"name":"Wordmark"},{"name":"Outfit"},{"name":"ShelfTile"},{"name":"StarTag"},{"name":"BuyButton"}]} */
 (function () {
 'use strict';
 const { PICTURES, pictureSVG } = (function () {
@@ -319,6 +319,269 @@ function pictureSVG(name, size = 70, o = {}) {
 
 return { PICTURES, pictureSVG };
 })();
+const { OUTFITS, OUTFIT, SEAT, wornHat, wornFace, outfitDraw } = (function () {
+// Hungry Vivu 2.0 · outfits (piece P3b)
+// Twelve things Vivu can wear: nine for the head and three for the eyes. Data and pure functions that return
+// SVG strings, like the rest of the kit. The kit (vivu-kit.mjs) imports this file and passes on what a page needs.
+//
+// Three rules keep an outfit from changing anything else in the game:
+//   1. The curl stays bare. Nothing covers it, lifts it or hangs from it: with the round head under it, it
+//      has to keep reading as "?" and "!". So a hat sits beside the curl's root, on the left of the head,
+//      leaning with the head's slope.
+//   2. An outfit never rises above the curl's reach (y = -92 in rig units) and is never wider than the head,
+//      so no balloon lane, card or button has to move for it.
+//   3. It prints as everything else does: flat plates 3 pt left and 2 pt up of an Ink key line.
+//
+// A hat is drawn in its own frame: the origin is the seat (a point on the head's outline), x runs along the
+// head's slope, up is -y, and the frame is drawn 1.2 times its size. Glasses are drawn straight in rig units,
+// centred on the eyes. Paths use M, L, C, Q and Z with absolute coordinates only, so they can be turned,
+// moved and wobbled with the line.
+
+const r1 = (n) => Math.round(n * 10) / 10;
+const SEAT = { x: 196, y: 49, rot: -19.5, k: 1.2 };
+const INK = '#1D1530';
+
+// ---------- path helpers ----------
+const mapPath = (d, fn) => d.replace(/(-?\d*\.?\d+)[ ,]+(-?\d*\.?\d+)/g, (m, x, y) => { const [a, b] = fn(Number(x), Number(y)); return `${r1(a)} ${r1(b)}`; });
+const move = (d, dx, dy) => mapPath(d, (x, y) => [x + dx, y + dy]);
+const turn = (d, deg, cx = 0, cy = 0) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return mapPath(d, (x, y) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c]); };
+const flipX = (d, cx = 0) => mapPath(d, (x, y) => [2 * cx - x, y]);
+const scale = (d, kx, ky = kx, cx = 0, cy = 0) => mapPath(d, (x, y) => [cx + (x - cx) * kx, cy + (y - cy) * ky]);
+const K4 = 0.5523;
+const ell = (cx, cy, rx, ry = rx) => `M${r1(cx)} ${r1(cy - ry)}C${r1(cx + rx * K4)} ${r1(cy - ry)} ${r1(cx + rx)} ${r1(cy - ry * K4)} ${r1(cx + rx)} ${r1(cy)}C${r1(cx + rx)} ${r1(cy + ry * K4)} ${r1(cx + rx * K4)} ${r1(cy + ry)} ${r1(cx)} ${r1(cy + ry)}C${r1(cx - rx * K4)} ${r1(cy + ry)} ${r1(cx - rx)} ${r1(cy + ry * K4)} ${r1(cx - rx)} ${r1(cy)}C${r1(cx - rx)} ${r1(cy - ry * K4)} ${r1(cx - rx * K4)} ${r1(cy - ry)} ${r1(cx)} ${r1(cy - ry)}Z`;
+function star(cx, cy, R, r, rot = -90) {
+  let d = '';
+  for (let i = 0; i < 10; i++) { const a = (rot + i * 36) * Math.PI / 180, q = i % 2 ? r : R; d += `${i ? 'L' : 'M'}${r1(cx + Math.cos(a) * q)} ${r1(cy + Math.sin(a) * q)}`; }
+  return d + 'Z';
+}
+// The line wobble: Vivu's outline is redrawn in six variants, and what Vivu wears is redrawn with it. A point
+// moves by where it is, not by its place in the path, so two shapes that share an edge still meet.
+const AMP = 1.5;
+const jit = (seed, x, y, k) => { const v = Math.sin(seed * 91.7 + x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
+const wob = (d, seed) => (seed ? mapPath(d, (x, y) => [x + jit(seed, x, y, 0) * AMP, y + jit(seed, x, y, 1) * AMP]) : d);
+
+// ---------- layers ----------
+// shape(d, fill, sw): a plate printed off the line, then its Ink outline.   line(d, sw): Ink only.
+// plate(d, fill): colour only (dots, panels).   glint(d, colour, sw): a stroke printed with the plates.
+// hole(outer, inner, fill): a frame with a window in it.   clip(d, layers): layers kept inside d.
+// swing(pivot, layers, k): a loose part that sways about its pivot (a pompom).
+// spin(cx, layers): parts that turn about the upright through x = cx (the propeller's blades).
+const shape = (d, fill, sw = 10) => ({ d, fill, sw });
+const line = (d, sw = 7) => ({ d, sw, only: 'line' });
+const plate = (d, fill) => ({ d, fill, only: 'plate' });
+const glint = (d, stroke, sw = 8) => ({ d, stroke, sw, only: 'glint' });
+const hole = (outer, inner, fill, sw = 9, swIn = 7) => ({ inner, outer, fill, sw, swIn, only: 'hole' });
+const clip = (d, layers) => ({ clip: d, layers });
+const swing = (pivot, layers, k = 1) => ({ pivot, layers, k });
+const spin = (cx, layers) => ({ spin: cx, layers });
+
+// ---------- the twelve ----------
+// Each: { id, name, slot: 'hat' | 'face', price (stars), box: [x0, y0, x1, y1] of its picture,
+// layers(C, tile) }. tile is true for the picture on a shelf tile.
+const PETAL = 'M0 -15C-14 -18 -16 -48 0 -53C16 -48 14 -18 0 -15Z';
+const HEART_OUT = 'M0 -38C-14 -68 -64 -68 -64 -18C-64 22 -20 46 0 70C20 46 64 22 64 -18C64 -68 14 -68 0 -38Z';
+const HEART_IN = 'M0 -26C-10 -47 -47 -47 -47 -13C-47 16 -14 34 0 51C14 34 47 16 47 -13C47 -47 10 -47 0 -26Z';
+const EYE = [[226, 151], [374, 151]];
+// The two arms of a pair of glasses, from the frame's outer edge toward the side of the head. On a shelf
+// picture they are short stubs, so the frames can be drawn bigger.
+const arms = (x, y, tile) => { const len = tile ? 14 : 56, d = `M${x} ${y}L${x - len} ${r1(y + len * 0.15)}`; return [line(d, 9), line(flipX(d, 300), 9)]; };
+
+const OUTFITS = [
+  {
+    id: 'apple', name: 'Apple', slot: 'hat', price: 5, box: [-66, -112, 66, 16],
+    layers: (C) => [
+      shape('M0 -76C-20 -92 -58 -80 -58 -40C-58 -4 -28 12 0 2C28 12 58 -4 58 -40C58 -80 20 -92 0 -76Z', C.tomato),
+      glint('M-38 -44C-40 -58 -32 -68 -20 -71', C.white, 9),
+      line('M0 -74Q-1 -87 7 -93', 8),
+      shape('M7 -88C17 -104 39 -106 51 -96C41 -82 21 -78 7 -88Z', C.leaf, 7),
+    ],
+  },
+  {
+    id: 'party', name: 'Party hat', slot: 'hat', price: 5, box: [-62, -114, 62, 36],
+    layers: (C) => [
+      shape('M-46 6C-32 -28 -12 -62 3 -90C18 -62 34 -28 46 6Q0 22 -46 6Z', C.pool),
+      plate(ell(-9, -18, 9), C.sunflower), plate(ell(15, -42, 8), C.sunflower), plate(ell(-2, -64, 6), C.sunflower), plate(ell(25, -8, 6.5), C.sunflower), plate(ell(-28, -3, 5.5), C.sunflower),
+      shape('M-50 2Q0 19 50 2L48 16Q0 33 -48 16Z', C.bubblegum, 8),
+      swing([3, -86], [shape(ell(3, -97, 13), C.bubblegum, 8)], 1),
+    ],
+  },
+  {
+    id: 'bow', name: 'Bow', slot: 'hat', price: 10, box: [-88, -72, 88, 14],
+    layers: (C) => {
+      const loop = 'M-10 -22C-26 -60 -74 -68 -80 -30C-84 2 -34 4 -10 -8Z', c1 = 'M-20 -20Q-38 -28 -52 -27', c2 = 'M-20 -11Q-36 -8 -48 -11';
+      return [
+        shape(loop, C.bubblegum), shape(flipX(loop), C.bubblegum),
+        line(c1, 6), line(c2, 6), line(flipX(c1), 6), line(flipX(c2), 6),
+        shape('M-14 -31Q0 -37 14 -31Q19 -14 14 3Q0 9 -14 3Q-19 -14 -14 -31Z', C.bubblegum, 9),
+      ];
+    },
+  },
+  {
+    id: 'chef', name: 'Chef hat', slot: 'hat', price: 10, box: [-90, -114, 90, 28],
+    layers: (C) => [
+      shape(scale('M-48 -18C-84 -22 -88 -68 -56 -76C-54 -110 -10 -118 6 -94C22 -118 70 -106 62 -74C90 -62 84 -22 48 -18Z', 0.96, 0.9, 0, -18), C.white),
+      line('M-20 -32Q-16 -52 -27 -64', 6), line('M20 -32Q20 -50 29 -60', 6),
+      shape('M-48 8Q0 24 48 8L50 -22Q0 -8 -50 -22Z', C.white),
+    ],
+  },
+  {
+    id: 'daisy', name: 'Daisy', slot: 'hat', price: 10, box: [-66, -112, 70, 18],
+    layers: (C) => {
+      const cy = -50, out = [shape('M10 -2C26 -24 54 -20 64 -4C46 10 24 10 10 -2Z', C.leaf, 7)];
+      for (let i = 0; i < 8; i++) out.push(shape(move(turn(PETAL, i * 45 + 22.5), 0, cy), C.white, 7));
+      out.push(shape(ell(0, cy, 17), C.sunflower, 7));
+      return out;
+    },
+  },
+  {
+    id: 'propeller', name: 'Propeller cap', slot: 'hat', price: 15, box: [-70, -108, 70, 28],
+    layers: (C) => {
+      const blade = 'M0 -86C-14 -102 -50 -100 -54 -86C-50 -73 -14 -74 0 -86Z';
+      return [
+        shape('M-60 6C-62 -42 -30 -62 0 -62C30 -62 62 -42 60 6Q0 24 -60 6Z', C.sunflower, 0),
+        plate('M-60 6C-62 -42 -30 -62 0 -62C-16 -40 -24 -10 -22 15Q-42 12 -60 6Z', C.tomato),
+        plate('M60 6C62 -42 30 -62 0 -62C16 -40 24 -10 22 15Q42 12 60 6Z', C.pool),
+        line('M0 -62C-16 -40 -24 -10 -22 15', 6), line('M0 -62C16 -40 24 -10 22 15', 6),
+        line('M-60 6C-62 -42 -30 -62 0 -62C30 -62 62 -42 60 6Q0 24 -60 6Z', 10),
+        line('M0 -62L0 -84', 8),
+        spin(0, [shape(blade, C.leaf, 7), shape(flipX(blade), C.leaf, 7)]),
+        shape(ell(0, -86, 7.5), C.paper, 6),
+      ];
+    },
+  },
+  {
+    id: 'dino', name: 'Dino cap', slot: 'hat', price: 15, box: [-82, -106, 82, 32],
+    layers: (C) => {
+      const rimY = (x) => { const t = (x / 60 + 1) / 2; return 6 + 36 * t * (1 - t); };
+      const out = [
+        shape('M-58 -34L-78 -66L-40 -54Z', C.tomato, 8), shape('M-36 -58L-31 -99L-4 -66Z', C.tomato, 8),
+        shape('M4 -66L31 -99L36 -58Z', C.tomato, 8), shape('M40 -54L78 -66L58 -34Z', C.tomato, 8),
+      ];
+      for (const x of [-36, -18, 0, 18, 36]) { const y = rimY(x) - 3; out.push(shape(`M${x - 8.5} ${r1(y)}L${x} ${r1(y + 15)}L${x + 8.5} ${r1(y)}Z`, C.white, 5)); }
+      out.push(shape('M-60 6C-64 -40 -36 -66 0 -66C36 -66 64 -40 60 6Q0 24 -60 6Z', C.leaf));
+      out.push(shape(ell(-25, -27, 12.5), C.white, 5.5), shape(ell(25, -27, 12.5), C.white, 5.5));
+      out.push(plate(ell(-22, -23, 5.6), C.ink), plate(ell(28, -23, 5.6), C.ink));
+      return out;
+    },
+  },
+  {
+    id: 'nightcap', name: 'Nightcap', slot: 'hat', price: 20, box: [-122, -108, 64, 40],
+    layers: (C) => {
+      const body = 'M52 6C58 -46 30 -94 -18 -98C-62 -102 -94 -72 -100 -34C-86 -54 -68 -60 -50 -52C-54 -30 -54 -12 -52 6Q0 24 52 6Z';
+      return [
+        plate(body, C.grape),
+        clip(body, [glint('M-70 -24Q0 -4 70 -30', C.paper, 17), glint('M-66 -62Q-6 -44 66 -70', C.paper, 17), glint('M-86 -88L-66 -50', C.paper, 15)]),
+        line(body, 10),
+        shape('M-56 2Q0 20 56 2L54 18Q0 36 -54 18Z', C.paper, 9),
+        swing([-98, -40], [shape(ell(-103, -24, 15), C.sunflower, 8)], 1),
+      ];
+    },
+  },
+  {
+    id: 'crown', name: 'Crown', slot: 'hat', price: 20, box: [-78, -98, 78, 28],
+    layers: (C) => [
+      shape('M-52 -12C-52 -44 -36 -53 -28 -51C-16 -53 -6 -42 0 -32C6 -42 16 -53 28 -51C36 -53 52 -44 52 -12Z', C.tomato, 8),
+      shape('M-54 6L-63 -52L-30 -17L0 -76L30 -17L63 -52L54 6Q0 24 -54 6Z', C.sunflower),
+      shape('M-54 6Q0 24 54 6L56 -12Q0 6 -56 -12Z', C.paper, 8),
+      line('M-30 4L-29.5 4', 6), line('M0 9L0.5 9', 6), line('M30 4L30.5 4', 6),
+      shape(ell(-63, -57, 9.5), C.bubblegum, 7), shape(ell(0, -81, 10.5), C.pool, 7), shape(ell(63, -57, 9.5), C.leaf, 7),
+    ],
+  },
+  {
+    id: 'round', name: 'Round glasses', slot: 'face', price: 5, browLift: 14, box: [146, 88, 454, 214],
+    layers: (C, tile) => [
+      line('M277 141Q300 128 323 141', 9), ...arms(173, 143, tile),
+      ...EYE.map(([x, y]) => hole(ell(x, y, 55), ell(x, y, 41), C.pool)),
+    ],
+  },
+  {
+    id: 'stars', name: 'Star glasses', slot: 'face', price: 10, browLift: 30, box: [140, 74, 460, 224],
+    layers: (C, tile) => [
+      line('M286 140Q300 132 314 140', 9), ...arms(160, 142, tile),
+      ...EYE.map(([x, y], i) => hole(star(x, y + 1, 72, 48, -90 + (i ? 22 : -22)), star(x, y + 1, 55, 38, -90 + (i ? 22 : -22)), C.sunflower)),
+    ],
+  },
+  {
+    id: 'hearts', name: 'Heart glasses', slot: 'face', price: 15, browLift: 28, box: [146, 80, 454, 226],
+    layers: (C, tile) => [
+      line('M284 136Q300 128 316 136', 9), ...arms(164, 133, tile),
+      ...EYE.map(([x, y]) => hole(move(HEART_OUT, x, y + 1), move(HEART_IN, x, y + 1), C.tomato)),
+    ],
+  },
+];
+const OUTFIT = Object.fromEntries(OUTFITS.map((o) => [o.id, o]));
+
+// ---------- drawing ----------
+// An outfit is drawn once for each line variant and print offset into a template and kept; a frame of motion
+// only fills in what moves (the sway of a loose part, the propeller's turn), so wearing something costs a
+// frame next to nothing. \u0001name\u0002 marks a place to fill.
+const SLOT = (name) => `\u0001${name}\u0002`;
+function drawTo(layers, off, seed, n) {
+  let out = '';
+  for (const L of layers) {
+    if (L.clip) { const id = `${SLOT('u')}c${++n.clip}`; out += `<clipPath id="${id}"><path d="${wob(L.clip, seed)}" transform="${off}"/></clipPath><g clip-path="url(#${id})">${drawTo(L.layers, off, seed, n)}</g>`; continue; }
+    if (L.pivot) { out += `<g transform="rotate(${SLOT('w' + L.k)} ${L.pivot[0]} ${L.pivot[1]})">${drawTo(L.layers, off, seed, n)}</g>`; continue; }
+    if (L.spin != null) { out += `<g transform="translate(${L.spin} 0) scale(${SLOT('s')} 1) translate(${-L.spin} 0)">${drawTo(L.layers, off, seed, n)}</g>`; continue; }
+    if (L.only === 'line') { out += `<path d="${wob(L.d, seed)}" fill="none" stroke="${INK}" stroke-width="${L.sw}" stroke-linecap="round" stroke-linejoin="round"/>`; continue; }
+    if (L.only === 'plate') { out += `<path d="${wob(L.d, seed)}" fill="${L.fill}" transform="${off}"/>`; continue; }
+    if (L.only === 'glint') { out += `<path d="${wob(L.d, seed)}" fill="none" stroke="${L.stroke}" stroke-width="${L.sw}" stroke-linecap="round" stroke-linejoin="round" transform="${off}"/>`; continue; }
+    if (L.only === 'hole') {
+      const a = wob(L.outer, seed), b = wob(L.inner, seed);
+      out += `<path d="${a}${b}" fill="${L.fill}" fill-rule="evenodd" transform="${off}"/><path d="${a}" fill="none" stroke="${INK}" stroke-width="${L.sw}" stroke-linejoin="round"/><path d="${b}" fill="none" stroke="${INK}" stroke-width="${L.swIn}" stroke-linejoin="round"/>`;
+      continue;
+    }
+    const d = wob(L.d, seed);
+    out += `<path d="${d}" fill="${L.fill}" transform="${off}"/>` + (L.sw ? `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${L.sw}" stroke-linecap="round" stroke-linejoin="round"/>` : '');
+  }
+  return out;
+}
+const kept = new Map();
+function template(f, reg, C, seed, tile) {
+  const key = `${f.id}|${seed || 0}|${r1(reg[0])}|${r1(reg[1])}|${tile ? 1 : 0}`;
+  let t = kept.get(key);
+  if (t == null) {
+    if (kept.size > 400) kept.clear();
+    t = drawTo(f.layers(C, tile), `translate(${r1(reg[0])} ${r1(reg[1])})`, seed || 0, { clip: 0 });
+    kept.set(key, t);
+  }
+  return t;
+}
+// The propeller seen from the front: its blades narrow as it turns and never vanish.
+const bladeK = (deg) => { const k = Math.cos((deg || 0) * Math.PI / 180); return Math.abs(k) < 0.14 ? (k < 0 ? -0.14 : 0.14) : r1(k * 100) / 100; };
+const fill = (t, m, uid) => t.replace(/\u0001([a-z])([^\u0002]*)\u0002/g, (all, kind, arg) => (kind === 'u' ? uid : kind === 's' ? bladeK(m.spin) : r1((m.swing || 0) * Number(arg))));
+
+// What Vivu wears, as markup in rig units. Called by the rig: the hat goes over the head's outline and under
+// the curl, the glasses over the eyes. o: { reg: [dx, dy] the print offset in rig units, C the palette, uid }
+// m: { lean, lift (a hat follows the head a beat late), swing (loose parts), spin (the propeller), boil (the
+// line variant, 0 for none) }.
+function wornHat(id, o, m = {}) {
+  const f = OUTFIT[id];
+  if (!f || f.slot !== 'hat') return '';
+  // the print offset as the hat's frame sees it (the seat's own turn; the small lean is left out, so a
+  // rocking hat does not redraw)
+  const k = SEAT.k, a = -SEAT.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  const reg = [(o.reg[0] * c - o.reg[1] * s) / k, (o.reg[0] * s + o.reg[1] * c) / k];
+  return `<g transform="translate(${SEAT.x} ${r1(SEAT.y - (m.lift || 0))}) rotate(${r1(SEAT.rot + (m.lean || 0))}) scale(${k})">${fill(template(f, reg, o.C, m.boil, false), m, o.uid || 'w')}</g>`;
+}
+function wornFace(id, o, m = {}) {
+  const f = OUTFIT[id];
+  if (!f || f.slot !== 'face') return '';
+  const lift = (m.lift || 0) * 0.4;
+  return `<g${Math.abs(lift) > 0.05 ? ` transform="translate(0 ${r1(-lift)})"` : ''}>${fill(template(f, o.reg, o.C, m.boil, false), m, o.uid || 'w')}</g>`;
+}
+
+// An outfit alone, for a shelf tile or as an asset: size is the picture's longer side in px. A hat is drawn
+// upright here, with no lean. o: { C, label, decor, uid }
+function outfitSVG(id, size = 72, o = {}) {
+  const f = OUTFIT[id];
+  if (!f) return '';
+  const [x0, y0, x1, y1] = f.box, w = x1 - x0, h = y1 - y0, k = size / Math.max(w, h);
+  const label = o.decor ? ' aria-hidden="true"' : ` role="img" aria-label="${o.label || f.name}"`;
+  return `<svg viewBox="${x0} ${y0} ${w} ${h}" width="${r1(w * k)}" height="${r1(h * k)}"${label} style="display: block; overflow: visible">${fill(template(f, [-3 / k, -2 / k], o.C, 0, true), {}, o.uid || 'o' + id)}</svg>`;
+}
+
+return { OUTFITS, OUTFIT, SEAT, wornHat, wornFace, outfitDraw: outfitSVG };
+})();
 // Hungry Vivu 2.0 · B2 "Bold Toy" kit
 // Pure functions that return SVG strings. Used by the canvas boards (Node) and the motion sample (browser).
 // Rig space: 600 units wide, the dome's base at y=300, centre x=300. "edge" is the local y of the
@@ -370,6 +633,9 @@ const BASE = {
   curl: CURL.rest,
   pLx: -214, pLy: -10, pLr: 0, pRx: 214, pRy: -10, pRr: 0, grip: 1,
   crumbs: 0, freckles: 3, boil: 0,
+  // What Vivu wears follows the head a beat late: a hat's lean (degrees) and lift (units), the sway of its
+  // loose parts (degrees) and the propeller's turn (degrees).
+  wLean: 0, wLift: 0, wSwing: 0, wSpin: 0,
 };
 const E = (o) => ({ ...BASE, ...o });
 
@@ -478,7 +744,8 @@ function paw(x, y, rot, grip, side, reg, skin) {
   return `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(rot)})${m}"><path d="${d}" fill="${skin}" transform="translate(${r1(reg[0] * (side === 'R' ? -1 : 1))} ${r1(reg[1])})"/><path d="${d}" fill="none" stroke="${C.ink}" stroke-width="9" stroke-linejoin="round"/>${fingers}</g>`;
 }
 
-// Returns the inner markup of a Vivu (no <svg> wrapper). o: { uid, reg:[dx,dy] local units, skin }
+// Returns the inner markup of a Vivu (no <svg> wrapper). o: { uid, reg:[dx,dy] local units, skin,
+// wear: { hat, face } (outfit ids: one for the head, one for the eyes) }
 function vivuInner(p, o = {}) {
   const uid = o.uid || 'v', reg = o.reg || [-7, -5], skin = o.skin || C.skin, seed = p.boil || 0, curlInk = o.curlInk || C.ink;
   const cheekR = 31 * p.cheek;
@@ -487,13 +754,18 @@ function vivuInner(p, o = {}) {
     `<circle cx="${158 + dx}" cy="${206 + dy}" r="3.5"/><circle cx="${442 - dx}" cy="${206 + dy}" r="3.5"/>`).join('');
   const m = mouthParts(p, uid);
   const brow = p.brow > 0.05 ? `<path d="M350 ${r1(104 - 6 * p.brow)}Q372 ${r1(90 - 10 * p.brow)} 398 ${r1(100 - 4 * p.brow)}" fill="none" stroke="${C.ink}" stroke-width="8" stroke-linecap="round" opacity="${r1(p.brow)}"/>` : '';
+  // What Vivu wears is part of the rig: the hat goes over the head's outline and under the curl, the glasses
+  // over the eyes, and with glasses on the thinking brow rides above the frame.
+  const wear = o.wear || {}, wm = { lean: p.wLean || 0, lift: p.wLift || 0, swing: p.wSwing || 0, spin: p.wSpin || 0, boil: seed }, wo = { reg, C, uid: uid + 'w' };
+  const hat = wear.hat ? wornHat(wear.hat, wo, wm) : '', face = wear.face ? wornFace(wear.face, wo, wm) : '';
+  const browUp = face && brow ? OUTFIT[wear.face].browLift || 0 : 0;
   const crumbs = p.crumbs > 0.05 ? `<g opacity="${r1(p.crumbs)}" stroke="${C.ink}" stroke-width="3.5"><circle cx="246" cy="222" r="6" fill="${C.sunflower}"/><circle cx="352" cy="226" r="5" fill="${C.tomato}"/><circle cx="336" cy="244" r="4.5" fill="${C.sunflower}"/></g>` : '';
   const body =
     `<g transform="translate(300 ${r1(p.edge)}) rotate(${r1(p.tilt)}) scale(${r1(p.sx * 100) / 100} ${r1(p.sy * 100) / 100}) translate(-300 ${r1(-p.edge)})">` +
     `<g transform="translate(${r1(reg[0])} ${r1(reg[1])})"><path d="${bodyPath(seed, true)}" fill="${skin}"/>${cheeks}${m.fill}</g>` +
-    `<path d="${bodyPath(seed, false)}" fill="none" stroke="${C.ink}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="${bodyPath(seed, false)}" fill="none" stroke="${C.ink}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>` + hat +
     `<path d="${curlPath(p.curl, seed)}" fill="none" stroke="${curlInk}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>` +
-    `<g fill="${C.ink}">${fr}</g>${eye(p, uid, 'L')}${eye(p, uid, 'R')}${brow}${m.line}${crumbs}</g>`;
+    `<g fill="${C.ink}">${fr}</g>${eye(p, uid, 'L')}${eye(p, uid, 'R')}${face}${browUp ? `<g transform="translate(0 ${-browUp})">${brow}</g>` : brow}${m.line}${crumbs}</g>`;
   const paws = paw(300 + p.pLx, p.edge + p.pLy, p.pLr, p.grip, 'L', reg, skin) + paw(300 + p.pRx, p.edge + p.pRy, p.pRr, p.grip, 'R', reg, skin);
   return body + paws;
 }
@@ -507,6 +779,9 @@ function vivuSVG(p, o = {}) {
   const label = o.label ? ` role="img" aria-label="${o.label}"` : ' aria-hidden="true"';
   return `<svg viewBox="${-padX} ${top} ${W} ${r1(H)}" width="${r1(width)}" height="${r1(H * scale)}"${label} style="display: block; overflow: hidden${o.style ? '; ' + o.style : ''}">${vivuInner(p, { ...o, reg })}${edge}</svg>`;
 }
+
+// An outfit alone: the picture on a shelf tile, or an asset. size is its longer side in px.
+const outfitSVG = (id, size = 72, o = {}) => outfitDraw(id, size, { ...o, C });
 
 // ---------- Balloons ----------
 const BAL = 'M58 6C88 4 112 26 111 56C110 88 86 116 63 128C40 118 10 94 8 60C6 28 28 8 58 6Z';
@@ -652,6 +927,7 @@ const ICONS = {
   close: `<path d="M8 8L24 24M24 8L8 24" fill="none" stroke="${C.ink}" stroke-width="3.4" stroke-linecap="round"/>`,
   ear: `<path d="M13.2 28.6C9.6 28.9 7.8 25.9 9.2 23C10 21.3 9.6 20.2 8.6 18.3C5.4 12.4 8 5.6 14.6 3.9C21 2.3 27 6.6 26.9 13.4C26.8 17.6 24 19.6 22.2 21.9C20.3 24.3 20.6 26.3 18.3 27.7C16.8 28.6 15 28.5 13.2 28.6Z" fill="${C.bubblegum}" transform="translate(-1.5 -1.5)"/><path d="M13.2 28.6C9.6 28.9 7.8 25.9 9.2 23C10 21.3 9.6 20.2 8.6 18.3C5.4 12.4 8 5.6 14.6 3.9C21 2.3 27 6.6 26.9 13.4C26.8 17.6 24 19.6 22.2 21.9C20.3 24.3 20.6 26.3 18.3 27.7C16.8 28.6 15 28.5 13.2 28.6ZM12.2 13.6C11.6 9.6 15.4 7 19 8.3C22.6 9.7 23.2 13.6 20.8 15.8C18.6 17.8 16.2 17.6 15.6 20.6" fill="none" stroke="${C.ink}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`,
   next: `<path d="M9 7L22 16L9 25Z" fill="${C.leaf}" transform="translate(-1.5 -1.2)"/><path d="M9 7L22 16L9 25Z" fill="none" stroke="${C.ink}" stroke-width="2.8" stroke-linejoin="round"/>`,
+  hat: `<path d="M9 23.6L16 6.6L23 23.6Q16 27 9 23.6Z" fill="${C.pool}" transform="translate(-1.5 -1.5)"/><path d="M9 23.6L16 6.6L23 23.6M6.6 23.4Q16 28.6 25.4 23.4" fill="none" stroke="${C.ink}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="5.2" r="2.7" fill="${C.ink}"/>`,
 };
 const iconSVG = (name, size = 30, label) =>
   `<svg viewBox="0 0 32 32" width="${size}" height="${size}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'} style="display: block">${ICONS[name]}</svg>`;
@@ -728,9 +1004,13 @@ function dotsSVG(n, color, o = {}) {
   const vw = Math.max(1, n) * 14 - 2, w = o.width || vw;
   return `<svg viewBox="0 0 ${vw} 12" width="${r1(w)}" height="${r1(12 * w / vw)}" aria-hidden="true" style="display: block"><g${o.colors ? '' : ` fill="${color}"`} stroke="${C.ink}" stroke-width="1.6">${c}</g></svg>`;
 }
+// A four-point spark, Paper with an Ink edge: something is new.
+const sparkSVG = (size = 22) => `<svg viewBox="-8 -8 16 16" width="${size}" height="${size}" aria-hidden="true" style="display: block; overflow: visible"><path d="M0 -7Q1 -1 7 0Q1 1 0 7Q-1 1 -7 0Q-1 -1 0 -7Z" fill="${C.paper}" stroke="${C.ink}" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
+// o: { tone: 'sunflower' (the speaker), size, pressed, spark (something new waits behind this button) }
 function iconButtonHTML(icon, label, o = {}) {
-  const speaker = o.tone === 'sunflower';
-  return `<button type="button" class="hv-press" aria-label="${label}" style="--hv-dx: ${speaker ? 2 : 3}px; --hv-dy: ${speaker ? 3 : 4}px; flex: none; width: ${o.size || 52}px; height: ${o.size || 52}px; box-sizing: border-box; border: 4px solid ${C.ink}; border-radius: ${speaker ? '18px 16px 19px 17px' : '18px 20px 16px 19px'}; background: ${speaker ? C.sunflower : C.white}; box-shadow: ${o.pressed ? '0 0 0' : speaker ? '2px 3px 0' : '3px 4px 0'} ${C.ink};${o.pressed ? ` transform: translate(${speaker ? '2px, 3px' : '3px, 4px'});` : ''} display: grid; place-items: center; padding: 0; cursor: pointer">${iconSVG(icon, 30)}</button>`;
+  const speaker = o.tone === 'sunflower', size = o.size || 52;
+  const spark = o.spark ? `<span style="position: absolute; right: -9px; top: -11px">${sparkSVG(22)}</span>` : '';
+  return `<button type="button" class="hv-press" aria-label="${label}" style="--hv-dx: ${speaker ? 2 : 3}px; --hv-dy: ${speaker ? 3 : 4}px; ${spark ? 'position: relative; ' : ''}flex: none; width: ${size}px; height: ${size}px; box-sizing: border-box; border: 4px solid ${C.ink}; border-radius: ${speaker ? '18px 16px 19px 17px' : '18px 20px 16px 19px'}; background: ${speaker ? C.sunflower : C.white}; box-shadow: ${o.pressed ? '0 0 0' : speaker ? '2px 3px 0' : '3px 4px 0'} ${C.ink};${o.pressed ? ` transform: translate(${speaker ? '2px, 3px' : '3px, 4px'});` : ''} display: grid; place-items: center; padding: 0; cursor: pointer">${iconSVG(icon, Math.round(size * 30 / 52))}${spark}</button>`;
 }
 function buttonCSS(o = {}) {
   const primary = (o.variant || 'primary') === 'primary';
@@ -925,6 +1205,35 @@ function noteHTML(title, text, o = {}) {
   return `<div style="box-sizing: border-box; padding: 18px 20px; background: ${C.paper}; color: ${C.ink}; border: 4px solid ${C.ink}; border-radius: 20px 24px 18px 22px; transform: rotate(${o.tilt ?? -1.2}deg)${o.width ? `; width: ${o.width}px` : ''}"><p style="margin: 0; font: 400 26px/1.15 ${FONT.display}">${title}</p><p style="margin: 6px 0 0; font: 400 17px/1.4 ${FONT.reading}">${text}</p></div>`;
 }
 
+// ---------- The wardrobe: what stars buy ----------
+// The price on a shelf tile: a star and a number. Sunflower when there are enough stars, Paper while saving.
+function priceTagHTML(price, ready) {
+  return `<span style="position: absolute; right: -9px; bottom: -12px; display: flex; align-items: center; gap: 2px; height: 30px; box-sizing: border-box; padding: 0 8px 0 5px; border: 3.5px solid ${C.ink}; border-radius: 13px 15px 12px 14px; background: ${ready ? C.sunflower : C.paper}; font: 700 19px/1 ${FONT.reading}; color: ${C.ink}; transform: rotate(-3deg)"><span style="line-height: 0">${iconSVG('star', 19)}</span><span>${price}</span></span>`;
+}
+// One shelf tile, 100 by 100: an outfit's picture on a card. o: { outfit, state, tilt, uid, decor }
+//   saving  for sale, not enough stars yet: flat Paper and a faint picture, it cannot be pressed
+//   ready   for sale, enough stars: White on its ink block, the price Sunflower
+//   trying  pressed down while the outfit is on Vivu to try
+//   owned   Vivu has it: no price
+//   worn    it is on Vivu: the pen ring that marks a right answer
+const TILE_STATES = ['saving', 'ready', 'trying', 'owned', 'worn'];
+function shelfTileHTML(o = {}) {
+  const f = OUTFIT[o.outfit] || OUTFITS[0], state = TILE_STATES.includes(o.state) ? o.state : 'owned';
+  const flat = state === 'saving', down = state === 'trying', sale = flat || down || state === 'ready';
+  const says = `${f.name}${sale ? `, ${f.price} stars` : state === 'worn' ? ', on' : ''}`;
+  const pic = `<span style="display: block; line-height: 0${flat ? '; opacity: .34' : ''}">${outfitSVG(f.id, 66, { decor: true, uid: (o.uid || 'st') + f.id })}</span>`;
+  return `<div${o.decor ? ' aria-hidden="true"' : ` role="img" aria-label="${says}"`} style="position: relative; width: 100px; height: 100px; box-sizing: border-box; display: grid; place-items: center; border: 5px solid ${C.ink}; border-radius: 26px 30px 24px 28px; background: ${flat ? C.paper : C.white}; box-shadow: ${flat || down ? '0 0 0' : '5px 6px 0'} ${C.ink}; transform: rotate(${o.tilt ?? 0}deg)${down ? ' translate(5px, 6px)' : ''}; color: ${C.ink}">${pic}${state === 'worn' ? ringSVG(92, 86, { middle: true }) : ''}${sale ? priceTagHTML(f.price, !flat) : ''}</div>`;
+}
+// The stars there are to spend. It cannot be pressed, so it has no ink block.
+function starTagHTML(n, o = {}) {
+  return `<div role="img" aria-label="${n} stars to spend" style="display: inline-flex; align-items: center; gap: 5px; height: 46px; box-sizing: border-box; padding: 0 14px 0 9px; border: 4px solid ${C.ink}; border-radius: 18px 20px 16px 19px; background: ${C.paper}; color: ${C.ink}; font: 700 27px/1 ${FONT.reading}${o.bump ? '; transform: rotate(-4deg) scale(1.08)' : ''}">${iconSVG('star', 28)}<span>${n}</span></div>`;
+}
+// The wardrobe's one Tomato button: pay this many stars. White on Tomato only passes as large text, so the
+// number is 31 px.
+function buyButtonHTML(price, o = {}) {
+  return `<button type="button" class="hv-press" aria-label="Get it for ${price} stars" style="--hv-dx: 5px; --hv-dy: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 62px; min-width: 112px; box-sizing: border-box; padding: 0 20px 0 14px; border: 4px solid ${C.ink}; border-radius: 22px 26px 24px 20px; background: ${C.tomato}; color: ${C.white}; font: 700 31px/1 ${FONT.reading}; box-shadow: ${o.pressed ? '0 0 0' : '5px 6px 0'} ${C.ink};${o.pressed ? ' transform: translate(5px, 6px);' : ''} cursor: pointer">${iconSVG('star', 34)}<span>${price}</span></button>`;
+}
+
 // ---------- Every component as plain markup ----------
 // HungryVivu.html.<Name>(options) takes the same options as the React component of that name and returns a string,
 // so a page without React draws exactly what a page with React mounts. Text options are escaped here.
@@ -952,7 +1261,8 @@ const html = {
     const bodyW = num(o.width, SIZE_W[size]), padX = num(o.padX, 130);
     const p = vivuPose(name, { size, bodyW, homeBar: yes(o.homeBar), over: o.pose });
     if (o.wobble) p.boil = num(o.wobble, 0);
-    return vivuSVG(p, { width: bodyW * (600 + padX * 2) / 600, padX, uid: 'vk' + (++uidN), curlInk: skyOf(o) === 'night' ? C.paper : C.ink, edgeLine: yes(o.edgeLine), label: esc(o.label || 'Vivu, ' + name) });
+    const wear = { hat: OUTFIT[o.hat] && OUTFIT[o.hat].slot === 'hat' ? o.hat : undefined, face: OUTFIT[o.face] && OUTFIT[o.face].slot === 'face' ? o.face : undefined };
+    return vivuSVG(p, { width: bodyW * (600 + padX * 2) / 600, padX, uid: 'vk' + (++uidN), curlInk: skyOf(o) === 'night' ? C.paper : C.ink, edgeLine: yes(o.edgeLine), label: esc(o.label || 'Vivu, ' + name), wear });
   },
   Balloon(o = {}) {
     const width = num(o.width, 110);
@@ -988,12 +1298,17 @@ const html = {
   Button(o = {}) { return buttonHTML(esc(o.label), { variant: o.variant === 'quiet' ? 'quiet' : 'primary', pressed: yes(o.pressed) }); },
   IconButton(o = {}) {
     const icon = ICONS[o.icon] ? o.icon : 'home';
-    return iconButtonHTML(icon, esc(o.label || icon), { tone: o.tone, pressed: yes(o.pressed) });
+    return iconButtonHTML(icon, esc(o.label || icon), { tone: o.tone, pressed: yes(o.pressed), spark: yes(o.spark), size: o.size ? num(o.size, 52) : undefined });
   },
   Icon(o = {}) { return iconSVG(ICONS[o.name] ? o.name : 'star', num(o.size, 32), o.label ? esc(o.label) : undefined); },
   // One of the seventy first-sound pictures, by its word. decor: true hides it from screen readers.
   Picture(o = {}) { return pictureSVG(PICTURES[o.name] ? o.name : 'sun', num(o.size, 70), { label: o.label ? esc(o.label) : undefined, decor: yes(o.decor) }); },
   Wordmark(o = {}) { return wordmarkSVG({ width: num(o.width, 360) }); },
+  // One of the twelve outfits, alone, by its id. decor: true hides it from screen readers.
+  Outfit(o = {}) { return outfitSVG(OUTFIT[o.name] ? o.name : 'party', num(o.size, 72), { label: o.label ? esc(o.label) : undefined, decor: yes(o.decor), uid: 'vk' + (++uidN) }); },
+  ShelfTile(o = {}) { return shelfTileHTML({ outfit: OUTFIT[o.outfit] ? o.outfit : 'party', state: o.state, tilt: num(o.tilt, 0), decor: yes(o.decor), uid: 'vk' + (++uidN) }); },
+  StarTag(o = {}) { return starTagHTML(Math.max(0, Math.round(num(o.count, 0)))); },
+  BuyButton(o = {}) { return buyButtonHTML(Math.max(0, Math.round(num(o.price, 5))), { pressed: yes(o.pressed) }); },
 };
 
 // React components: each one mounts the markup that HungryVivu.html.<Name> returns, so React and plain pages
@@ -1033,8 +1348,12 @@ function IconButton(props) { return raw('span', html.IconButton(props), { style:
 function Icon(props) { return raw('span', html.Icon(props), { style: INLINE }); }
 function Picture(props) { return raw('span', html.Picture(props), { style: INLINE }); }
 function Wordmark(props) { return raw('span', html.Wordmark(props), { style: INLINE }); }
+function Outfit(props) { return raw('span', html.Outfit(props), { style: INLINE }); }
+function ShelfTile(props) { return raw('span', html.ShelfTile(props), { style: BLOCK, onClick: props.onClick }); }
+function StarTag(props) { return raw('span', html.StarTag(props), { style: BLOCK }); }
+function BuyButton(props) { return raw('span', html.BuyButton(props), { style: BLOCK, onClick: props.onClick }); }
 
-var api = { BASE, C, CURL, EXPR, FONT, ICONS, PICTURES, PRESS_CSS, SIZE_W, SKY, WORDMARK, WORDS, answerSVG, answerSize, balloonSVG, burstInner, buttonCSS, buttonHTML, cardHTML, cloudSVG, contrast, dotGridSVG, dotGridW, dotsSVG, earSVG, esc, growthBarHTML, gumdropsSVG, html, iconButtonHTML, iconSVG, lerp, letteringSVG, luminance, mix, moonSVG, noteHTML, pictureSVG, playButtonHTML, r1, ringSVG, sceneryHTML, shredsInner, skyBox, soundWordSVG, starBalloonSVG, starsHTML, starsSVG, sunSVG, themeSky, vivuInner, vivuPose, vivuSVG, wordSize, wordW, wordmarkSVG, Vivu, Balloon, QuestionCard, Gumdrops, Pop, SoundWord, Sky, Stars, GrowthBar, PlayButton, Note, Button, IconButton, Icon, Picture, Wordmark };
+var api = { BASE, C, CURL, EXPR, FONT, ICONS, OUTFIT, OUTFITS, PICTURES, PRESS_CSS, SEAT, SIZE_W, SKY, TILE_STATES, WORDMARK, WORDS, answerSVG, answerSize, balloonSVG, burstInner, buttonCSS, buttonHTML, buyButtonHTML, cardHTML, cloudSVG, contrast, dotGridSVG, dotGridW, dotsSVG, earSVG, esc, growthBarHTML, gumdropsSVG, html, iconButtonHTML, iconSVG, lerp, letteringSVG, luminance, mix, moonSVG, noteHTML, outfitSVG, pictureSVG, playButtonHTML, priceTagHTML, r1, ringSVG, sceneryHTML, shelfTileHTML, shredsInner, skyBox, soundWordSVG, sparkSVG, starBalloonSVG, starTagHTML, starsHTML, starsSVG, sunSVG, themeSky, vivuInner, vivuPose, vivuSVG, wordSize, wordW, wordmarkSVG, Vivu, Balloon, QuestionCard, Gumdrops, Pop, SoundWord, Sky, Stars, GrowthBar, PlayButton, Note, Button, IconButton, Icon, Picture, Wordmark, Outfit, ShelfTile, StarTag, BuyButton };
 window.HungryVivu = Object.assign(window.HungryVivu || {}, api);
 })();
 
@@ -1141,6 +1460,10 @@ var HungryVivuGame = (() => {
     return Math.exp(-lam * t) * Math.cos(wd * t);
   }
   var easeOut = (a) => 1 - Math.pow(1 - clamp(a, 0, 1), 3);
+  var easeInOut = (a) => {
+    a = clamp(a, 0, 1);
+    return a < 0.5 ? 4 * a * a * a : 1 - Math.pow(-2 * a + 2, 3) / 2;
+  };
   var ONES = [
     "zero",
     "one",
@@ -1564,7 +1887,7 @@ var HungryVivuGame = (() => {
   // learning/spec/hungry-vivu-learning.json
   var hungry_vivu_learning_default = {
     id: "hv2-learning-1",
-    version: "1.0.1",
+    version: "1.0.2",
     written: "2026-12-11",
     about: "Hungry Vivu 2.0 learning content (piece P4): the seven skills, their levels, how each question is made, how wrong answers are chosen, how items come round and how a child moves between levels. One file shared by the web game and, later, the Swift app. The JS reference implementation is learning/src; it builds on the P3 game's src/content.mjs and src/engine.mjs and keeps their rules. Since piece P4b the web game draws every capability listed here and plays this spec as its own content (version 1.0.1 changed only these notes and the hosts list; no item, rule or voice line changed).",
     order: ["count", "number", "sum", "take", "letter", "sound", "word"],
@@ -1791,7 +2114,7 @@ var HungryVivuGame = (() => {
         title: "Sight words (Dolch pre-primer and primer)",
         area: "letters",
         tier: "unlock",
-        menu: { kind: "word", word: "play" },
+        menu: { kind: "word", word: "the" },
         voice: { say: "Find the word {word}.", sayWithSentence: "Find the word {word}. {sentence}", sayAnswer: "{word}", label: "Find the word {word}.", done: "The word {word}." },
         levels: [
           { id: "word-1", name: "Pre-primer, see and hear", items: { gen: "words", lists: ["prePrimer"] }, card: { kind: "word" }, distractors: { rule: "word-different", pool: ["prePrimer"] }, needs: ["card:word", "balloon:word"] },
@@ -2578,6 +2901,141 @@ var HungryVivuGame = (() => {
       for (let i = 0; i < n; i++) out.push({ x: colX[c], y: y0 + pitch * (i + (c ? 0.5 : 0)) + TILE.h * k / 2, k, tilt: (i + c) % 2 ? 1.5 : -1.5, group: c });
     });
     return out;
+  }
+  var SHELF = { tile: 100, gap: 13, block: 6, least: 60, target: 64 };
+  function shelfFor(L, bodyW, n = 12) {
+    const s = bodyW / 600, g = SHELF.gap, k = L.k || 1;
+    const barY = L.row ? 14 : L.barY, top = barY + 52 + (L.row ? 14 : 24), at = [];
+    const tilt = (c, r) => (c + r) % 2 ? 1.2 : -1.2;
+    const bar = (x0) => {
+      const left = Math.max(16, Math.min(L.cx - 179, x0));
+      return { close: { x: left + 26, y: barY + 26 }, tag: { x: L.W - left, y: barY + 26 } };
+    };
+    const reachTop = (rise2) => L.H - (rise2 + 98) * s;
+    if (L.row) {
+      const rows2 = 3, per = Math.ceil(n / 2), cols2 = Math.ceil(per / rows2);
+      const reach = bodyW / 2 + 0.16 * bodyW + 26;
+      const t2 = clamp(Math.min((L.H - top - 18 - (rows2 - 1) * g - SHELF.block) / rows2, (L.cx - reach - 20 - (cols2 - 1) * g) / cols2), SHELF.least, SHELF.tile);
+      const blockW = cols2 * t2 + (cols2 - 1) * g;
+      for (let i = 0; i < n; i++) {
+        const left = i < per, j = left ? i : i - per, c = j % cols2, r = Math.floor(j / cols2);
+        const x0 = left ? L.cx - reach - blockW : L.cx + reach;
+        at.push({ x: x0 + c * (t2 + g) + t2 / 2, y: top + r * (t2 + g) + t2 / 2, tilt: tilt(c, r) });
+      }
+      return { tile: t2, at, buy: { x: L.cx, y: clamp(reachTop(320) - 50, barY + 40, L.H) }, ...bar(L.cx - reach - blockW), rise: 320, cols: cols2, rows: rows2, row: true };
+    }
+    const buyAt = (cols2, rows2, t2, rise2) => {
+      const w = cols2 * t2 + (cols2 - 1) * g, x0 = L.cx - w / 2, bottom = top + rows2 * t2 + (rows2 - 1) * g + SHELF.block;
+      const x = Math.min(x0 + w - 56, L.W - 16 - 67), y = bottom + 26 + 31, left = x - 62, low = y + 31 + 6 + 4, edge = Math.min(300, rise2);
+      const d = Math.max(0, left - L.cx) / (bodyW / 2), dome = d >= 1 ? L.H : L.H - (edge - 30) * s * Math.sqrt(1 - d * d);
+      return { x, y, bottom, x0, w, ok: low <= dome && low <= L.H - 2 && (low - 4 <= L.H - (edge + 79) * s || left >= L.cx + 60 * s + 4) };
+    };
+    const fit = (rise2) => {
+      let best2 = null;
+      for (const cols2 of [3, 4, 6]) {
+        const rows2 = Math.ceil(n / cols2);
+        let t2 = Math.min(SHELF.tile, (L.W - 32 - (cols2 - 1) * g) / cols2, (reachTop(rise2) - 14 - top - (rows2 - 1) * g - SHELF.block) / rows2);
+        while (t2 > SHELF.least && !buyAt(cols2, rows2, t2, rise2).ok) t2 -= 0.5;
+        if (!best2 || t2 > best2.t + 0.5) best2 = { cols: cols2, rows: rows2, t: t2 };
+      }
+      return best2;
+    };
+    let rise = 320, best = fit(rise);
+    if (best.t * k < SHELF.target + 0.5) {
+      const low = fit(262);
+      if (low.t > best.t + 0.5) {
+        rise = 262;
+        best = low;
+      }
+    }
+    const { cols, rows } = best, t = Math.max(SHELF.least, best.t), B = buyAt(cols, rows, t, rise);
+    for (let i = 0; i < n; i++) {
+      const c = i % cols, r = Math.floor(i / cols);
+      at.push({ x: B.x0 + c * (t + g) + t / 2, y: top + r * (t + g) + t / 2, tilt: tilt(c, r) });
+    }
+    return { tile: t, at, buy: { x: B.x, y: B.y }, ...bar(B.x0), rise, cols, rows, bottom: B.bottom, row: false };
+  }
+  function wardrobeSpot(L, bodyW, rects = [], size = 56) {
+    const h = size / 2 + 4, barY = L.row ? 14 : L.barY, s = bodyW / 600;
+    const vivu = [{ x0: L.cx - bodyW * 0.66, x1: L.cx + bodyW * 0.66, y0: L.H - 270 * s }, { x0: L.cx - 70 * s, x1: L.cx + 70 * s, y0: L.H - 370 * s }];
+    const hit = (p) => rects.some((r) => Math.abs(p.x - r.x) < h + r.w / 2 + 6 && Math.abs(p.y - r.y) < h + r.h / 2 + 6) || vivu.some((v) => p.x + h + 8 > v.x0 && p.x - h - 8 < v.x1 && p.y + h + 6 > v.y0);
+    const spots = [{ x: L.cx + 179 - 28, y: barY + 26 }, { x: L.W - 16 - 28, y: L.H - 16 - 32 }, { x: 16 + 28, y: L.H - 16 - 32 }, { x: L.cx - 179 + 28, y: barY + 26 }];
+    return spots.find((p) => !hit(p)) || spots[1];
+  }
+
+  // src/wardrobe.mjs
+  function createWardrobe(outfits, saved) {
+    const byId = Object.fromEntries(outfits.map((f) => [f.id, f]));
+    const slots = [...new Set(outfits.map((f) => f.slot))];
+    const st = { spent: 0, owned: [], wear: {}, seen: -1 };
+    function load(from) {
+      const s = from && typeof from === "object" ? from : {};
+      st.owned = [...new Set(Array.isArray(s.owned) ? s.owned : [])].filter((id) => byId[id]);
+      const paid = st.owned.reduce((a, id) => a + byId[id].price, 0);
+      st.spent = Number.isFinite(s.spent) && s.spent >= 0 ? Math.min(Math.floor(s.spent), paid) : paid;
+      st.wear = {};
+      for (const slot of slots) {
+        const id = s.wear && s.wear[slot];
+        st.wear[slot] = byId[id] && byId[id].slot === slot && st.owned.includes(id) ? id : null;
+      }
+      st.seen = Number.isFinite(s.seen) ? s.seen : -1;
+    }
+    load(saved);
+    const purse = (stars) => Math.max(0, Math.floor(Number(stars) || 0) - st.spent);
+    const owns = (id) => st.owned.includes(id);
+    const wears = (id) => !!byId[id] && st.wear[byId[id].slot] === id;
+    return {
+      outfits,
+      byId,
+      state: st,
+      purse,
+      owns,
+      wears,
+      // How a shelf tile looks: trying (on Vivu to try), worn, owned, ready (enough stars) or saving.
+      tile(id, stars, trying) {
+        return trying === id ? "trying" : wears(id) ? "worn" : owns(id) ? "owned" : purse(stars) >= byId[id].price ? "ready" : "saving";
+      },
+      // What Vivu has on, with an outfit it is trying laid over its own.
+      wearing(trying) {
+        const w = { ...st.wear };
+        if (trying && byId[trying]) w[byId[trying].slot] = trying;
+        return w;
+      },
+      // Pay for an outfit and put it on. Refused if Vivu has it already or the stars do not reach.
+      buy(id, stars) {
+        const f = byId[id];
+        if (!f || owns(id) || purse(stars) < f.price) return { ok: false, left: purse(stars) };
+        st.spent += f.price;
+        st.owned.push(id);
+        st.wear[f.slot] = id;
+        st.seen = purse(stars);
+        return { ok: true, price: f.price, left: purse(stars) };
+      },
+      putOn(id) {
+        if (!owns(id)) return false;
+        st.wear[byId[id].slot] = id;
+        return true;
+      },
+      takeOff(id) {
+        if (!wears(id)) return false;
+        st.wear[byId[id].slot] = null;
+        return true;
+      },
+      // Something can be bought now that could not be when the shelf was last looked at.
+      fresh(stars) {
+        const p = purse(stars);
+        return outfits.some((f) => !owns(f.id) && f.price <= p && f.price > st.seen);
+      },
+      look(stars) {
+        st.seen = purse(stars);
+      },
+      reset() {
+        load(null);
+      },
+      toJSON() {
+        return { spent: st.spent, owned: st.owned.slice(), wear: { ...st.wear }, seen: st.seen };
+      }
+    };
   }
 
   // learning/src/clips.mjs
@@ -3790,6 +4248,12 @@ var HungryVivuGame = (() => {
 .hvg-skill.is-down>span>div{translate:5px 6px;box-shadow:0 0 0 #1D1530!important}
 .hvg-skill.is-locked.is-down>span>div{translate:none}
 .hvg-skill:focus-visible{outline:4px solid var(--hv-ring);outline-offset:5px}
+/* A wardrobe tile (piece P3b): pressed like a menu tile; a tile that is still out of reach is flat and stays put. */
+.hvg-tile{display:block;border:0;padding:0;background:none;border-radius:28px;line-height:0}
+.hvg-tile>span{display:block;width:100px;height:100px;transform-origin:0 0}
+.hvg-tile.is-down>span>div{translate:5px 6px;box-shadow:0 0 0 #1D1530!important}
+.hvg-tile.is-flat.is-down>span>div{translate:none}
+.hvg-tile:focus-visible{outline:4px solid var(--hv-ring);outline-offset:5px}
 .hvg-fxi{position:absolute;left:0;top:0;will-change:transform,opacity}
 .hvg-vivu{position:absolute;bottom:0;left:0;border:0;padding:0;background:none;line-height:0;pointer-events:none;border-radius:40px 40px 0 0}
 .hvg-vivu svg{pointer-events:none}
@@ -3895,6 +4359,7 @@ var HungryVivuGame = (() => {
     }
     const lanes = (bodyW, n = 3, wide = false) => lanesFor(L, bodyW, n, wide);
     const menu = (bodyW, counts) => menuFor(L, bodyW, counts);
+    const shelf = (bodyW, n) => shelfFor(L, bodyW, n);
     function doneLayout(fullW) {
       const s = fullW / 600, curlTop = L.H - (330 + 52) * s * 1.02;
       const barBottom = L.row ? L.cardY + 58 : L.barY + 58;
@@ -3916,7 +4381,7 @@ var HungryVivuGame = (() => {
       }
       return { burst: { x: L.cx, y: Math.max(barBottom + 4 + size * 0.44, starsY - size * 0.525), size }, starsY, growY, playY, colX: L.cx, starSize: 31 };
     }
-    return { els, L, measure, lanes, menu, doneLayout };
+    return { els, L, measure, lanes, menu, shelf, doneLayout };
   }
 
   // src/sky.mjs
@@ -4256,6 +4721,9 @@ var HungryVivuGame = (() => {
     const { HV, els, S, L } = G, { EXPR, SIZE_W, C } = HV;
     const NUM = Object.keys(HV.BASE).filter((k) => typeof HV.BASE[k] === "number");
     const DISCRETE = /* @__PURE__ */ new Set(["tooth", "grip", "freckles", "boil", "tongue"]);
+    const WORN = /* @__PURE__ */ new Set(["wLean", "wLift", "wSwing", "wSpin"]);
+    const worn = { lean: 0, vLean: 0, lift: 0, vLift: 0, swing: 0, vSwing: 0, spin: 0, vSpin: 0, pY: null, pT: 0 };
+    const RIDE = { lift: 0.5, lean: 0.9, rock: 16e-4, swing: 2.4, sway: 6e-3, maxLift: 18, minLift: -5, maxLean: 8, maxSwing: 26, spinDrag: 1.9 };
     const GROUP = { edge: "body", sx: "body", sy: "body", tilt: "body", pLx: "paw", pLy: "paw", pLr: "paw", pRx: "paw", pRy: "paw", pRr: "paw" };
     const uid = "hvg" + ++uidN + "v";
     let wide = 1;
@@ -4290,6 +4758,7 @@ var HungryVivuGame = (() => {
       const gw = goalW();
       for (let s = 0; s < n; s++) {
         for (const k of NUM) {
+          if (WORN.has(k)) continue;
           if (DISCRETE.has(k)) {
             cur[k] = tgt[k];
             continue;
@@ -4305,12 +4774,54 @@ var HungryVivuGame = (() => {
         }
         widthV += (-cf.body[0] * (width - gw) - cf.body[1] * widthV) * h;
         width += widthV * h;
+        ride(h, cf.curl);
       }
+      cur.wLean = worn.lean;
+      cur.wLift = worn.lift;
+      cur.wSwing = worn.swing;
+      cur.wSpin = worn.spin;
       cur.eyeL = tgt.eyeL;
       if (T > nextBlink) {
         if (name === "rest" || name === "ask") blinkUntil = T + 0.11;
         nextBlink = T + G.rnd(2.6, 5.4);
       }
+    }
+    function ride(h, [ks, c]) {
+      if (S.reduced) {
+        worn.lean = worn.vLean = worn.lift = worn.vLift = worn.swing = worn.vSwing = worn.vSpin = 0;
+        worn.spin = Math.round(worn.spin / 180) * 180;
+        worn.pY = null;
+        return;
+      }
+      const vY = vel.edge * cur.sy + (cur.edge - 30) * vel.sy, vT = vel.tilt;
+      if (worn.pY == null) {
+        worn.pY = vY;
+        worn.pT = vT;
+      }
+      const aY = clamp((vY - worn.pY) / h, -9e3, 9e3), aT = clamp((vT - worn.pT) / h, -4e3, 4e3);
+      worn.pY = vY;
+      worn.pT = vT;
+      worn.vLift += (-ks * worn.lift - c * worn.vLift - RIDE.lift * aY) * h;
+      worn.lift += worn.vLift * h;
+      if (worn.lift < RIDE.minLift) {
+        worn.lift = RIDE.minLift;
+        worn.vLift = Math.max(0, worn.vLift);
+      }
+      if (worn.lift > RIDE.maxLift) {
+        worn.lift = RIDE.maxLift;
+        worn.vLift = Math.min(0, worn.vLift);
+      }
+      worn.vLean += (-ks * worn.lean - c * worn.vLean - RIDE.lean * aT + RIDE.rock * aY) * h;
+      worn.lean = clamp(worn.lean + worn.vLean * h, -RIDE.maxLean, RIDE.maxLean);
+      worn.vSwing += (-ks * 0.5 * worn.swing - c * 0.5 * worn.vSwing - RIDE.swing * aT + RIDE.sway * aY) * h;
+      worn.swing = clamp(worn.swing + worn.vSwing * h, -RIDE.maxSwing, RIDE.maxSwing);
+      worn.spin += worn.vSpin * h;
+      worn.vSpin *= Math.exp(-RIDE.spinDrag * h);
+      if (Math.abs(worn.vSpin) < 120) {
+        const flat = Math.round(worn.spin / 180) * 180;
+        worn.vSpin += (-70 * (worn.spin - flat) - 11 * worn.vSpin) * h;
+      }
+      if (Math.abs(worn.spin) > 36e3) worn.spin %= 360;
     }
     const bodyK = () => width / 600;
     const mouthPos = () => ({ x: L.cx, y: L.H - (cur.edge - 232) * bodyK() * cur.sy });
@@ -4341,7 +4852,7 @@ var HungryVivuGame = (() => {
       } else p.boil = 0;
       p.freckles = S.look;
       const padX = 130, w = Math.max(60, width) * (600 + padX * 2) / 600;
-      const html = HV.vivuSVG(p, { width: w, padX, uid, curlInk: G.sky.isNight() ? C.paper : C.ink });
+      const html = HV.vivuSVG(p, { width: w, padX, uid, curlInk: G.sky.isNight() ? C.paper : C.ink, wear: G.wear ? G.wear() : null });
       if (html !== lastHtml) {
         els.vivu.innerHTML = html;
         lastHtml = html;
@@ -4397,6 +4908,12 @@ var HungryVivuGame = (() => {
         if (S.reduced) return;
         for (const k of Object.keys(over)) vel[k] += over[k];
       },
+      // Spin the propeller: degrees a second, added to what it has.
+      spin(v) {
+        if (!S.reduced) worn.vSpin = clamp(worn.vSpin + v, -2600, 2600);
+      },
+      worn,
+      RIDE,
       // Vivu's size changed, or it is full (wider): take the pose again so freckles and paws follow.
       resize(isWide) {
         if (isWide != null) wide = isWide ? 1.074 : 1;
@@ -4467,6 +4984,8 @@ var HungryVivuGame = (() => {
     choices: "auto",
     // balloons per question: 'auto' (four at every level in a room as big as an iPad, else each
     // level's own number), 'level', or 3 or 4 for every question
+    wardrobe: true,
+    // the outfits stars buy: the hat button on the menu and after a meal. false leaves them out.
     locked: [],
     // skills shown locked on the menu (the app's unlock); a tap on one calls onLocked
     onLocked: null,
@@ -4520,7 +5039,22 @@ var HungryVivuGame = (() => {
     playAfter: 450,
     // the play button springs in this long after the bar settles
     zEvery: 1900,
-    sleepy: 2600
+    sleepy: 2600,
+    // P3b, the wardrobe
+    buyLock: 700,
+    // after a tile is tapped no tap is taken for this long, so a double tap cannot buy
+    buyCalm: 450,
+    // and the buy button takes no tap this soon after a tap anywhere else, so mashing cannot buy
+    fly: 320,
+    // an outfit flies from its tile to Vivu
+    flyBack: 260,
+    // and back
+    starsOut: 900,
+    // the stars of a price leave the tag within this long (between 45 and 110 ms apart)
+    starFly: 340,
+    // one star's flight from the tag to the outfit
+    cheer: 1100
+    // how long Vivu is pleased with a new outfit
   };
   var todayKey = () => {
     const d = /* @__PURE__ */ new Date();
@@ -4562,6 +5096,9 @@ var HungryVivuGame = (() => {
     const wantChoices = () => cfg.choices === "auto" ? bigRoom() ? 4 : "level" : cfg.choices === 3 || cfg.choices === 4 ? cfg.choices : "level";
     const engine = cfg.engine || (cfg.content ? createEngine({ content: cfg.content, rng, state: saved.engine }) : createLearningEngine({ can: CAPABILITIES, choices: wantChoices, rng, state: saved.engine }));
     const content = engine.content || cfg.content || CONTENT;
+    const OUTFITS = Array.isArray(HV.OUTFITS) ? HV.OUTFITS.map((f) => ({ id: f.id, name: f.name, slot: f.slot, price: f.price })) : [];
+    const wd = createWardrobe(OUTFITS, saved.wardrobe);
+    const hasShelf = cfg.wardrobe !== false && OUTFITS.length > 0 && typeof HV.shelfTileHTML === "function";
     const audioCfg = cfg.audio && typeof cfg.audio === "object" ? cfg.audio : { base: cfg.audio };
     const audioBase = audioCfg.base === false || audioCfg.base == null ? null : audioCfg.base === "auto" ? env.audioAuto || null : String(audioCfg.base);
     const audio = createAudio({ sound: cfg.sound, music: cfg.music, voice: cfg.voice, base: audioBase, load: audioCfg.load, voiceStore: audioCfg.voice, rng: cfg.seed != null ? makeRng(cfg.seed * 7919 + 17) : Math.random, onVoiceChange: () => refreshCard() });
@@ -4686,7 +5223,7 @@ var HungryVivuGame = (() => {
     const announce = (text) => {
       els.live.textContent = text;
     };
-    const save = () => store.save({ v: 1, size: S.size, points: S.points, stars: S.stars, engine: engine.state, sleepUntil: S.sleepUntil, day: S.day, playedSec: Math.round(S.playedSec) });
+    const save = () => store.save({ v: 1, size: S.size, points: S.points, stars: S.stars, engine: engine.state, sleepUntil: S.sleepUntil, day: S.day, playedSec: Math.round(S.playedSec), wardrobe: wd.toJSON() });
     const slide = { card: { p: 1, goal: 1, dy: -330, el: els.card, last: "" }, top: { p: 1, goal: 1, dy: -150, el: els.top, last: "" } };
     function away(which, gone) {
       const s = slide[which];
@@ -5010,7 +5547,8 @@ var HungryVivuGame = (() => {
         op = 1 - a;
       }
       const k = T - it.kick < 0.9 ? springKick("pop", T - it.kick, S.reduced) : 0;
-      const tr = `translate(${it.x.toFixed(1)}px,${it.y.toFixed(1)}px) translate(-50%,-50%) rotate(${it.rot}deg) scale(${(s * (1 + 0.1 * k)).toFixed(3)})`;
+      const hop = it.hop && k > 0 ? it.hop * k : 0;
+      const tr = `translate(${it.x.toFixed(1)}px,${(it.y - hop).toFixed(1)}px) translate(-50%,-50%) rotate(${it.rot}deg) scale(${(s * (1 + 0.1 * k)).toFixed(3)})`;
       if (tr !== it.last) {
         it.el.style.transform = tr;
         it.last = tr;
@@ -5038,6 +5576,7 @@ var HungryVivuGame = (() => {
       menu = [];
       done = {};
       sleep = {};
+      shelfGone();
     }
     function stepItems() {
       for (const it of items) if (!it.dead) placeItem(it);
@@ -5110,6 +5649,7 @@ var HungryVivuGame = (() => {
         btn.addEventListener("click", choose);
         return { it, btn, inner, w: cardEl.offsetWidth, h: cardEl.offsetHeight, x: L.cx, y: 80 };
       });
+      if (hasShelf) addHatButton(L.cx, 80, 80 + menu.length * (families ? 55 : 70) + 60);
       placeMenu();
       vivu.gaze = () => menu.length ? menu[Math.floor(T / 1.7) % menu.length] : null;
       announce("Hungry Vivu. Choose what Vivu eats: " + ordered.map((x) => x.name + (locked.has(x.id) ? " (locked)" : "")).join(", ") + ".");
@@ -5132,10 +5672,11 @@ var HungryVivuGame = (() => {
           m.btn.style.width = (TILE.w * a.k).toFixed(1) + "px";
           m.btn.style.height = (TILE.h * a.k).toFixed(1) + "px";
         });
+        placeHat(at.map((a) => ({ x: a.x, y: a.y, w: TILE.w * a.k, h: TILE.h * a.k })));
         return;
       }
       const s = vivu.goalW() / 600, curlTop = L.H - (300 + 70) * s;
-      const row = L.row, top = row ? 78 : clamp(L.H * 0.12, 56, 110), bottom = curlTop - (row ? 10 : 22);
+      const row = L.row, top = row ? 78 : Math.max(clamp(L.H * 0.12, 56, 110), hasShelf ? L.barY + 70 : 0), bottom = curlTop - (row ? 10 : 22);
       const natural = 107, gap = row ? 26 : clamp((bottom - top) * 0.04, 10, 22);
       const sumW = menu.reduce((a, m) => a + m.w, 0) || 1;
       const k = row ? clamp(Math.min((L.W - 96 - gap * (n - 1)) / sumW, (bottom - top) / (natural + 6)), 0.5, 0.86) : clamp((bottom - top - gap * (n - 1)) / (n * natural), 0.56, 0.86);
@@ -5153,6 +5694,14 @@ var HungryVivuGame = (() => {
         m.btn.style.width = (m.w * k).toFixed(1) + "px";
         m.btn.style.height = ((m.h + 6) * k).toFixed(1) + "px";
       });
+      placeHat(menu.map((m) => ({ x: m.x, y: m.y, w: m.w * k, h: (m.h + 6) * k })));
+    }
+    function placeHat(rects) {
+      if (!hatBtn || hatBtn.it.dead) return;
+      const p = wardrobeSpot(L, vivu.goalW(), rects);
+      hatBtn.it.x = p.x;
+      hatBtn.it.y = p.y;
+      placeItem(hatBtn.it);
     }
     function startMeal(skill, fresh) {
       cancel("scene");
@@ -5277,6 +5826,7 @@ var HungryVivuGame = (() => {
       for (const o of balloons) if (o.alive) leave(o, { dx: o.x < L.cx ? -180 : 180, dy: -70, rot: o.x < L.cx ? -18 : 18, dur: 0.75 });
       vivu.setExpr("hungry");
       vivu.gaze = () => fx.tokenPos;
+      vivu.spin(1100);
     }
     function chew(v, second) {
       if (!second) {
@@ -5306,6 +5856,7 @@ var HungryVivuGame = (() => {
     function dance() {
       vivu.setExpr("yum");
       audio.sfx.dance();
+      vivu.spin(900);
       fx.word("YUM!", L.cx, vivu.headTop() - 132, 34, { life: 1.2, tilt: -6 });
       emit("dance", { streak: S.streak });
       if (S.reduced) return;
@@ -5534,6 +6085,7 @@ var HungryVivuGame = (() => {
       S.stars += earned + bonus;
       S.size = gr.size;
       S.points = gr.points;
+      doneSum = { skill: S.skill, earned };
       const D = stage.doneLayout(SIZE_W[gr.size] * 1.074);
       vivu.resize(true);
       vivu.setExpr("full", { edge: 330 });
@@ -5599,24 +6151,55 @@ var HungryVivuGame = (() => {
           S.look = S.size;
           vivu.resize(true);
         }
-        done.play = addItem(HV.html.PlayButton({ label: "Another meal" }), done.D.colX, done.D.playY + 44, { live: true });
-        const btn = done.play.el.firstElementChild;
-        btn.addEventListener("pointerdown", () => {
-          audio.unlock();
-          audio.sfx.tick();
-        });
-        btn.addEventListener("click", () => {
-          if (S.screen === "done") {
-            emit("again", { skill: S.skill });
-            startMeal(S.skill, true);
-          }
-        });
-        S.phase = "done";
-        S.waitSince = T;
-        S.hint = 0;
+        addPlayButton();
         emit("play", { ms: Math.round(at + t.playAfter) });
       }, "done");
       save();
+    }
+    function addPlayButton() {
+      done.play = addItem(HV.html.PlayButton({ label: "Another meal" }), done.D.colX, done.D.playY + 44, { live: true });
+      const btn = done.play.el.firstElementChild;
+      btn.addEventListener("pointerdown", () => {
+        audio.unlock();
+        audio.sfx.tick();
+      });
+      btn.addEventListener("click", () => {
+        if (S.screen === "done") {
+          emit("again", { skill: S.skill });
+          startMeal(S.skill, true);
+        }
+      });
+      if (hasShelf) done.hat = addHatButton(done.D.colX + 103, done.D.playY + 46, 140);
+      S.phase = "done";
+      S.waitSince = T;
+      S.hint = 0;
+    }
+    let doneSum = null;
+    function showDoneAgain() {
+      cancel("scene");
+      cancel("done");
+      clearBalloons();
+      clearMid();
+      S.screen = "done";
+      q = null;
+      S.skill = doneSum.skill;
+      M = S.meals[S.skill] || M;
+      away("top", false);
+      layoutTop();
+      renderDrops();
+      away("card", true);
+      const D = stage.doneLayout(SIZE_W[S.size] * 1.074);
+      vivu.resize(true);
+      vivu.setExpr("full", { edge: 330 });
+      vivu.gaze = null;
+      done = { D };
+      done.burst = fx.burst(D.burst.x, D.burst.y, { big: true, size: D.burst.size, still: true });
+      done.word = fx.word("FULL!", D.burst.x, D.burst.y - D.burst.size * 0.063, D.burst.size * 0.182, { keep: true, tilt: -6 });
+      done.stars = addItem(HV.html.Stars({ earned: doneSum.earned, size: D.starSize }), D.colX, D.starsY + D.starSize / 2);
+      done.percent = growthPercent({ size: S.size, points: S.points }, cfg.growthSteps);
+      done.grow = addItem(HV.html.GrowthBar({ percent: done.percent, width: 190 }), D.colX, D.growY + 17, { delay: 60 });
+      addPlayButton();
+      announce(`Vivu is full. ${doneSum.earned} of 10 stars.`);
     }
     function stepDone() {
       if (S.screen !== "done") return;
@@ -5653,6 +6236,431 @@ var HungryVivuGame = (() => {
             vivu.setExpr("rest");
             vivu.gaze = () => ({ x: done.play.x, y: done.play.y });
           }
+        }
+      }
+    }
+    const SEAT = HV.SEAT || { x: 196, y: 49, rot: -19.5, k: 1.2 };
+    let W = { tiles: [], look: [], trying: null, from: "menu", buy: null, back: null, tag: null, tagN: 0, SH: null, hint: 0, mood: 0, other: -9 };
+    let hatBtn = null, flyN = 0;
+    let wearShown = wd.wearing(null);
+    G.wear = hasShelf ? () => wearShown : null;
+    const syncWear = () => {
+      wearShown = wd.wearing(W.trying);
+    };
+    const purse = () => wd.purse(S.stars);
+    function shelfGone() {
+      W.tiles = [];
+      W.look = [];
+      W.buy = W.back = W.tag = null;
+      W.trying = null;
+      hatBtn = null;
+      syncWear();
+    }
+    function addHatButton(x, y, delay = 0) {
+      const fresh = wd.fresh(S.stars);
+      const it = addItem(HV.html.IconButton({ icon: "hat", label: "Vivu's hats" + (fresh ? ", something new" : ""), size: 56, spark: fresh }), x, y, { live: true, delay });
+      const btn = it.el.firstElementChild;
+      it.hop = 9;
+      btn.addEventListener("pointerdown", () => {
+        audio.unlock();
+        audio.sfx.tick();
+      });
+      btn.addEventListener("click", (e) => {
+        if (!(S.screen === "menu" && S.phase !== "chosen" || S.screen === "done" && S.phase === "done")) return;
+        audio.unlock(true);
+        audio.sfx.choose();
+        byKeys = e.detail === 0;
+        showWardrobe();
+      });
+      hatBtn = { it, fresh, hops: 0, next: T + delay / 1e3 + 1.1 };
+      return it;
+    }
+    function wornSpot(id) {
+      const f = HV.OUTFIT[id], s = vivu.bodyK(), [x0, y0, x1, y1] = f.box, bx = (x0 + x1) / 2, by = (y0 + y1) / 2;
+      let rx = bx, ry = by, k = 1, rot = 0;
+      if (f.slot === "hat") {
+        const a = SEAT.rot * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+        k = SEAT.k;
+        rot = SEAT.rot;
+        rx = SEAT.x + k * (bx * c - by * sn);
+        ry = SEAT.y + k * (bx * sn + by * c);
+      }
+      return { x: L.cx + (rx - 300) * s * vivu.cur.sx, y: L.H - (vivu.cur.edge - ry) * s * vivu.cur.sy, s: Math.max(x1 - x0, y1 - y0) * k * s / 100, rot };
+    }
+    const tileSpot = (t) => ({ x: t.it.x, y: t.it.y, s: 0.66 * W.SH.tile / 100, rot: t.tilt });
+    const focusOn = (el) => {
+      if (byKeys && el) setTimeout(() => {
+        try {
+          if (el.isConnected) el.focus({ preventScroll: true });
+        } catch (e) {
+        }
+      }, 0);
+    };
+    function fly(id, from, to, ms, then) {
+      if (S.reduced) {
+        if (then) then();
+        return;
+      }
+      const dur = ms / 1e3;
+      fx.add(HV.outfitSVG(id, 100, { decor: true, uid: "hvgf" + ++flyN }), dur, (f, age) => {
+        const a = clamp(age / dur, 0, 1), e = easeInOut(a), p0 = from(), p1 = to();
+        fx.at(f.el, lerp(p0.x, p1.x, e), lerp(p0.y, p1.y, e) - 26 * Math.sin(Math.PI * a), lerp(p0.s, p1.s, e), lerp(p0.rot, p1.rot, e), 1);
+      }, "front");
+      if (then) after(ms, then);
+    }
+    function starFly(to, ms) {
+      const dur = ms / 1e3, from = { x: W.tag ? W.tag.x - (W.tag.w || 80) / 2 + 24 : L.W - 80, y: W.SH.tag.y }, turn = rnd(-40, 40), bow = rnd(-22, 22);
+      fx.add(HV.iconSVG("star", 30), dur, (f, age) => {
+        const a = clamp(age / dur, 0, 1), e = a * a, p = to(), arc = Math.sin(Math.PI * a);
+        fx.at(f.el, lerp(from.x, p.x, e) + bow * arc, lerp(from.y, p.y, e) - 16 * arc, 1 - 0.4 * e, turn + 220 * a, a > 0.88 ? (1 - a) / 0.12 : 1);
+      }, "front");
+    }
+    function drawTag(n, bump) {
+      W.tagN = n;
+      if (!W.tag || W.tag.dead) return;
+      W.tag.el.innerHTML = HV.html.StarTag({ count: n });
+      W.tag.w = W.tag.el.firstElementChild.offsetWidth;
+      W.tag.x = W.SH.tag.x - W.tag.w / 2;
+      if (bump) W.tag.kick = T;
+      placeItem(W.tag);
+    }
+    const tileSays = (f, st) => f.name + ", " + (st === "saving" ? `${f.price} stars, not enough stars yet` : st === "ready" ? `${f.price} stars` : st === "trying" ? `${f.price} stars, trying it on` : st === "worn" ? "on" : "Vivu's");
+    function drawTile(t, force) {
+      const st = wd.tile(t.id, S.stars, W.trying);
+      if (st === t.state && !force) return;
+      t.state = st;
+      t.inner.innerHTML = HV.shelfTileHTML({ outfit: t.id, state: st, tilt: t.tilt, uid: "hvgs", decor: true });
+      t.btn.classList.toggle("is-flat", st === "saving" || st === "trying");
+      t.btn.setAttribute("aria-label", tileSays(t.f, st));
+      t.btn.setAttribute("aria-pressed", st === "worn" || st === "trying" ? "true" : "false");
+    }
+    function drawTiles() {
+      for (const t of W.tiles) drawTile(t);
+      const ready = W.tiles.filter((t) => t.state === "ready");
+      W.look = ready.length ? ready : W.tiles;
+    }
+    const shelfGaze = () => {
+      const t = W.look.length ? W.look[Math.floor(T / 1.7) % W.look.length] : null;
+      return t ? { x: t.it.x, y: t.it.y } : null;
+    };
+    const calm = () => {
+      vivu.setExpr("rest");
+      vivu.gaze = shelfGaze;
+    };
+    function showWardrobe() {
+      if (!hasShelf || S.asleep) return false;
+      const back = S.screen === "done" && S.phase === "done" && doneSum ? "done" : "menu";
+      cancel("scene");
+      cancel("done");
+      clearBalloons();
+      fadeDone();
+      clearMid();
+      S.screen = "wardrobe";
+      S.phase = "idle";
+      S.lockUntil = 0;
+      q = null;
+      if (back === "menu") {
+        M = null;
+        S.skill = null;
+      }
+      W.from = back;
+      W.hint = 0;
+      away("top", true);
+      away("card", true);
+      vivu.resize(false);
+      vivu.setExpr("rest");
+      const SH = W.SH = stage.shelf(vivu.goalW(), OUTFITS.length);
+      W.back = addItem(HV.html.IconButton({ icon: "close", label: "Back" }), SH.close.x, SH.close.y, { live: true });
+      const bb = W.back.el.firstElementChild;
+      bb.addEventListener("pointerdown", () => {
+        audio.unlock();
+        audio.sfx.tick();
+      });
+      bb.addEventListener("click", closeWardrobe);
+      W.tag = addItem("", SH.tag.x, SH.tag.y, { delay: 60 });
+      drawTag(purse());
+      W.tiles = OUTFITS.map((f, i) => {
+        const it = addItem('<button type="button" class="hvg-tile"><span></span></button>', L.cx, 80, { live: true, delay: 70 + i * 26 });
+        const btn = it.el.firstElementChild, t = { id: f.id, f, it, btn, inner: btn.firstElementChild, state: null, tilt: null, shake: -9 };
+        const up = () => btn.classList.remove("is-down");
+        btn.addEventListener("pointerdown", () => {
+          if (S.screen !== "wardrobe") return;
+          audio.unlock();
+          if (t.state === "saving" || t.state === "trying" || S.phase === "buying" || T < S.lockUntil) return;
+          btn.classList.add("is-down");
+          audio.sfx.tick();
+        });
+        btn.addEventListener("pointerleave", up);
+        btn.addEventListener("pointercancel", up);
+        btn.addEventListener("click", (e) => {
+          up();
+          byKeys = e.detail === 0;
+          tapTile(t);
+        });
+        return t;
+      });
+      placeShelf();
+      drawTiles();
+      wd.look(S.stars);
+      save();
+      vivu.gaze = shelfGaze;
+      const have = purse(), can = OUTFITS.filter((f) => !wd.owns(f.id) && f.price <= have).length;
+      announce(`Vivu's hats. ${have} ${have === 1 ? "star" : "stars"} to spend. ${can ? `Vivu can get ${can} of them now.` : "Play a meal to earn more."}`);
+      emit("wardrobe", { from: back, stars: have });
+      focusOn(W.tiles[0] && W.tiles[0].btn);
+      return true;
+    }
+    function placeShelf() {
+      if (!W.tiles.length) return;
+      const SH = W.SH = stage.shelf(vivu.goalW(), W.tiles.length), k = SH.tile / 100;
+      W.tiles.forEach((t, i) => {
+        const a = SH.at[i];
+        t.it.x = a.x;
+        t.it.y = a.y;
+        if (t.tilt !== a.tilt) {
+          t.tilt = a.tilt;
+          drawTile(t, true);
+        }
+        t.inner.style.transform = `scale(${k.toFixed(3)})`;
+        t.btn.style.width = t.btn.style.height = SH.tile.toFixed(1) + "px";
+        placeItem(t.it);
+      });
+      if (W.back) {
+        W.back.x = SH.close.x;
+        W.back.y = SH.close.y;
+        placeItem(W.back);
+      }
+      if (W.tag) {
+        W.tag.y = SH.tag.y;
+        W.tag.x = SH.tag.x - (W.tag.w || 0) / 2;
+        placeItem(W.tag);
+      }
+      if (W.buy) {
+        W.buy.x = SH.buy.x;
+        W.buy.y = SH.buy.y;
+        placeItem(W.buy);
+      }
+      if (W.trying) vivu.aim({ edge: Math.min(300, SH.rise) });
+    }
+    function closeWardrobe(e) {
+      if (S.screen !== "wardrobe") return;
+      audio.unlock(true);
+      byKeys = !!e && e.detail === 0;
+      if (W.trying) putBack("close", true);
+      const to = W.from === "done" && doneSum ? "done" : "menu";
+      emit("wardrobeClose", { to });
+      if (to === "done") showDoneAgain();
+      else showMenu();
+      focusOn(hatBtn && hatBtn.it.el.firstElementChild);
+    }
+    function tapTile(t) {
+      if (S.screen !== "wardrobe") return;
+      audio.unlock(true);
+      if (S.phase === "buying" || T < S.lockUntil) return;
+      const st = t.state;
+      if (st === "saving") {
+        notYet(t);
+        return;
+      }
+      if (st === "trying") {
+        putBack("tile");
+        return;
+      }
+      if (W.trying) putBack("other", true);
+      if (st === "ready") tryOn(t);
+      else if (st === "owned") wear(t);
+      else takeOff(t);
+    }
+    function notYet(t) {
+      t.shake = T;
+      audio.sfx.hmm();
+      if (W.tag) W.tag.kick = T;
+      if (!W.trying) {
+        const n = ++W.mood;
+        vivu.setExpr("think", { edge: Math.min(318, W.SH.rise) });
+        vivu.gaze = null;
+        after(900, () => {
+          if (S.screen === "wardrobe" && W.mood === n) calm();
+        });
+      }
+      announce(`${t.f.name} costs ${t.f.price} stars. Vivu has ${purse()}.`);
+      emit("notYet", { outfit: t.id, price: t.f.price, have: purse() });
+    }
+    function tryOn(t) {
+      S.phase = "trying";
+      S.lockUntil = T + TIMING.buyLock / 1e3;
+      S.waitSince = T;
+      W.hint = 0;
+      W.trying = t.id;
+      drawTiles();
+      audio.sfx.press();
+      buzz(8);
+      const n = ++W.mood;
+      vivu.setExpr("ask", { edge: Math.min(300, W.SH.rise) });
+      fly(t.id, () => tileSpot(t), () => wornSpot(t.id), TIMING.fly, () => {
+        if (W.trying !== t.id || W.mood !== n) return;
+        syncWear();
+        vivu.kick({ sy: -0.9, sx: 0.5 });
+        vivu.spin(500);
+      });
+      W.buy = addItem(HV.html.BuyButton({ price: t.f.price }), W.SH.buy.x, W.SH.buy.y, { live: true, delay: 160 });
+      const btn = W.buy.el.firstElementChild;
+      btn.addEventListener("pointerdown", () => {
+        audio.unlock();
+        if (canBuy()) audio.sfx.tick();
+        else audio.sfx.thud();
+      });
+      btn.addEventListener("click", (e) => {
+        byKeys = e.detail === 0;
+        buyNow(t);
+      });
+      focusOn(btn);
+      vivu.gaze = () => W.buy ? { x: W.buy.x, y: W.buy.y } : null;
+      announce(`${t.f.name}, ${t.f.price} stars. Press the star button to get it, or anywhere else to put it back.`);
+      emit("tryOn", { outfit: t.id, price: t.f.price });
+    }
+    const canBuy = () => T >= S.lockUntil && T - W.other >= TIMING.buyCalm / 1e3;
+    els.root.addEventListener("pointerdown", (e) => {
+      if (S.screen === "wardrobe" && !(W.buy && W.buy.el.contains(e.target))) W.other = T;
+    }, true);
+    function putBack(by, quiet) {
+      const id = W.trying;
+      if (!id) return;
+      const t = W.tiles.find((x) => x.id === id);
+      W.trying = null;
+      syncWear();
+      drawTiles();
+      if (W.buy) {
+        removeItem(W.buy);
+        W.buy = null;
+      }
+      S.phase = "idle";
+      ++W.mood;
+      if (t) fly(id, () => wornSpot(id), () => tileSpot(t), TIMING.flyBack);
+      if (!quiet) {
+        audio.sfx.tick(0, 0.7);
+        calm();
+        focusOn(t && t.btn);
+      }
+      emit("putBack", { outfit: id, by });
+    }
+    function buyNow(t) {
+      if (S.screen !== "wardrobe" || S.phase !== "trying" || W.trying !== t.id) return;
+      audio.unlock(true);
+      if (!canBuy()) return;
+      const had = purse(), r = wd.buy(t.id, S.stars);
+      if (!r.ok) {
+        putBack("short");
+        return;
+      }
+      S.phase = "buying";
+      save();
+      syncWear();
+      ++W.mood;
+      audio.sfx.press();
+      buzz(12);
+      if (W.buy) {
+        removeItem(W.buy);
+        W.buy = null;
+      }
+      focusOn(t.btn);
+      vivu.gaze = () => W.tag ? { x: W.tag.x, y: W.tag.y } : null;
+      announce(`Vivu got the ${t.f.name}. ${r.left} ${r.left === 1 ? "star" : "stars"} left.`);
+      emit("buy", { outfit: t.id, price: r.price, left: r.left });
+      const n = r.price, every = clamp(TIMING.starsOut / n, 45, 110), flight = S.reduced ? 0 : TIMING.starFly;
+      for (let i = 0; i < n; i++) after(i * every, () => {
+        drawTag(had - i - 1, true);
+        audio.sfx.star(n > 1 ? Math.round(i * 9 / (n - 1)) : 9);
+        if (flight) starFly(() => wornSpot(t.id), flight);
+      });
+      after((n - 1) * every + flight, () => {
+        const p = wornSpot(t.id);
+        W.trying = null;
+        S.phase = "idle";
+        syncWear();
+        drawTiles();
+        drawTag(purse());
+        fx.burst(p.x, p.y, { ink: "sunflower", size: 132 });
+        fx.word("POP!", p.x, p.y, 33, { life: 0.5, tilt: -6 });
+        audio.sfx.pop(1);
+        audio.sfx.bonus();
+        buzz(18);
+        const m = ++W.mood;
+        vivu.setExpr("yum", { edge: W.SH.rise });
+        vivu.gaze = null;
+        vivu.kick({ sy: 1.4, sx: -0.8 });
+        vivu.spin(1300);
+        after(TIMING.cheer, () => {
+          if (S.screen === "wardrobe" && W.mood === m) calm();
+        });
+        emit("bought", { outfit: t.id });
+      });
+    }
+    function wear(t) {
+      const was = wd.state.wear[t.f.slot] || null;
+      wd.putOn(t.id);
+      save();
+      drawTiles();
+      audio.sfx.choose();
+      buzz(8);
+      const n = ++W.mood;
+      calm();
+      fly(t.id, () => tileSpot(t), () => wornSpot(t.id), TIMING.fly, () => {
+        if (S.screen !== "wardrobe" || W.mood !== n) return;
+        syncWear();
+        vivu.kick({ sy: -0.9, sx: 0.5 });
+        vivu.spin(700);
+      });
+      announce(`Vivu puts on the ${t.f.name}.`);
+      emit("wear", { outfit: t.id, was });
+    }
+    function takeOff(t) {
+      const from = wornSpot(t.id);
+      wd.takeOff(t.id);
+      save();
+      syncWear();
+      drawTiles();
+      audio.sfx.tick();
+      ++W.mood;
+      calm();
+      vivu.kick({ sy: 0.7, sx: -0.4 });
+      fly(t.id, () => from, () => tileSpot(t), TIMING.flyBack);
+      announce(`Vivu takes off the ${t.f.name}.`);
+      emit("takeOff", { outfit: t.id });
+    }
+    els.root.addEventListener("pointerdown", (e) => {
+      if (S.screen !== "wardrobe" || S.phase !== "trying" || T < S.lockUntil) return;
+      if (e.target && e.target.closest && e.target.closest("button")) return;
+      putBack("elsewhere");
+    });
+    els.root.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || S.screen !== "wardrobe" || S.phase === "buying") return;
+      byKeys = true;
+      if (W.trying) putBack("escape");
+      else closeWardrobe({ detail: 0 });
+    });
+    function stepShelf() {
+      if (hatBtn && hatBtn.fresh && !hatBtn.it.dead && hatBtn.it.out == null && T >= hatBtn.next && hatBtn.hops < 3 && (S.screen === "menu" || S.screen === "done")) {
+        hatBtn.it.kick = T;
+        hatBtn.hops++;
+        hatBtn.next = T + 7;
+        audio.sfx.tick(0, 0.5);
+      }
+      if (S.screen !== "wardrobe") return;
+      for (const t of W.tiles) {
+        if (t.shake < 0) continue;
+        const a = (T - t.shake) / 0.45;
+        if (a >= 1 || S.reduced) {
+          t.it.rot = 0;
+          t.shake = -9;
+        } else t.it.rot = Math.round(700 * Math.sin(a * TAU * 2.5) * (1 - a)) / 100;
+      }
+      if (S.phase === "trying" && W.buy) {
+        const wait = (T - S.waitSince) * 1e3;
+        if (wait > TIMING.stuck[0] * (W.hint + 1) && W.hint < 3) {
+          W.hint++;
+          W.buy.kick = T;
+          audio.sfx.tick(0, 0.6);
         }
       }
     }
@@ -5770,7 +6778,7 @@ var HungryVivuGame = (() => {
         save();
       }
       if (S.limitMin > 0 && S.playedSec >= S.limitMin * 60) S.sleepDue = true;
-      if (S.sleepDue && (S.screen === "menu" || S.phase === "waiting" || S.phase === "done")) bedtime("limit");
+      if (S.sleepDue && (S.screen === "menu" || S.screen === "wardrobe" && S.phase !== "buying" || S.phase === "waiting" || S.phase === "done")) bedtime("limit");
       clockAcc += dt;
       if (clockAcc > 15) {
         clockAcc = 0;
@@ -5788,6 +6796,7 @@ var HungryVivuGame = (() => {
       e.preventDefault();
       audio.unlock();
       vivu.poke(pick3("poke", 3));
+      vivu.spin(S.asleep ? 200 : 600);
       if (S.asleep) {
         audio.sfx.murmur();
         const r = vivu.width / 244;
@@ -5824,6 +6833,7 @@ var HungryVivuGame = (() => {
       sky.step(dt);
       vivu.step(dt);
       stepBalloons(dt);
+      stepShelf();
       stepItems();
       stepDrops();
       stepSlides(dt);
@@ -5925,7 +6935,12 @@ var HungryVivuGame = (() => {
           done.play.x = D.colX;
           done.play.y = D.playY + 44;
         }
-      } else if (S.screen === "sleep") {
+        if (done.hat) {
+          done.hat.x = D.colX + 103;
+          done.hat.y = D.playY + 46;
+        }
+      } else if (S.screen === "wardrobe") placeShelf();
+      else if (S.screen === "sleep") {
         clearMid(true);
         showSleepParts(0);
       }
@@ -5977,6 +6992,10 @@ var HungryVivuGame = (() => {
       menu() {
         if (!S.asleep) showMenu();
       },
+      // Open the wardrobe (P3b). Only from the menu or a finished meal, never in the middle of one.
+      wardrobe() {
+        return (S.screen === "menu" || S.screen === "done" && S.phase === "done") && showWardrobe();
+      },
       // Which skills the menu shows locked (the app's unlock). The menu is drawn again if it is up.
       setLocked(list) {
         locked = new Set(Array.isArray(list) ? list : []);
@@ -6021,6 +7040,7 @@ var HungryVivuGame = (() => {
         S.points = 0;
         vivu.resize();
         if (S.screen === "menu") placeMenu();
+        else if (S.screen === "wardrobe") placeShelf();
         save();
       },
       resetProgress() {
@@ -6032,6 +7052,9 @@ var HungryVivuGame = (() => {
         S.meals = {};
         S.playedSec = 0;
         for (const k of Object.keys(engine.state.skills || {})) delete engine.state.skills[k];
+        wd.reset();
+        doneSum = null;
+        syncWear();
         vivu.resize();
         save();
         if (!S.asleep) showMenu();
@@ -6063,7 +7086,11 @@ var HungryVivuGame = (() => {
           voice: audio.voiceName,
           canSay: audio.canSay,
           playedSeconds: Math.round(S.playedSec),
-          timeLimitMinutes: S.limitMin
+          timeLimitMinutes: S.limitMin,
+          // P3b: the stars there are to spend (earned less spent), and what Vivu has and wears
+          starsToSpend: purse(),
+          owned: wd.state.owned.slice(),
+          wearing: { ...wd.state.wear }
         };
       },
       progress: () => engine.summary ? engine.summary() : [],
@@ -6171,6 +7198,34 @@ var HungryVivuGame = (() => {
           S.points = points;
           vivu.resize();
         },
+        // The wardrobe (P3b): its state, the shelf as it is on screen, stars for a test, and an outfit put on without paying.
+        wardrobe: wd,
+        get shelf() {
+          return W;
+        },
+        tiles: () => W.tiles.map((t) => {
+          const r = t.btn.getBoundingClientRect();
+          return { id: t.id, state: t.state, price: t.f.price, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+        }),
+        giveStars(n) {
+          S.stars = Math.max(0, S.stars + (n | 0));
+          save();
+          if (S.screen === "wardrobe") {
+            drawTag(purse());
+            drawTiles();
+          }
+          return purse();
+        },
+        dress(ids) {
+          for (const id of [].concat(ids || [])) if (wd.byId[id]) {
+            if (!wd.owns(id)) wd.state.owned.push(id);
+            wd.putOn(id);
+          }
+          syncWear();
+          save();
+          if (S.screen === "wardrobe") drawTiles();
+          return { ...wd.state.wear };
+        },
         // The review page: put a skill on a level (1 is the first) and, if that skill is waiting for an answer, ask from it now.
         setLevel(skill, level) {
           if (!content.skills[skill]) return false;
@@ -6196,7 +7251,7 @@ var HungryVivuGame = (() => {
   };
 
   // src/index.mjs
-  var version = "2.0.0-p6.1";
+  var version = "2.0.0-p3b";
   var SCRIPT_URL = (() => {
     try {
       return typeof document !== "undefined" && document.currentScript && document.currentScript.src || "";

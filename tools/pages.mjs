@@ -83,7 +83,10 @@ export function grownUps() {
     }).join('');
     var played = saved.day === todayKey() ? Math.round((saved.playedSec || 0) / 60) : 0;
     var stars = saved.stars || 0, size = saved.size || 1;
+    var closet = saved.wardrobe || {}, own = Array.isArray(closet.owned) ? closet.owned.length : 0, left = Math.max(0, stars - (Number(closet.spent) || 0));
+    var all = window.HungryVivu && HungryVivu.OUTFITS ? HungryVivu.OUTFITS.length : 12;
     box.innerHTML = '<p><strong>' + stars + (stars === 1 ? ' star' : ' stars') + '</strong> so far. Vivu is size <strong>' + size + ' of 4</strong>. Played today: <strong>' + played + ' min</strong>.</p>' +
+      '<p>Vivu has <strong>' + own + ' of ' + all + '</strong> outfits and <strong>' + left + (left === 1 ? ' star' : ' stars') + '</strong> to spend.</p>' +
       '<table><thead><tr><th scope="col">Skill</th><th scope="col">Level</th><th scope="col">Knows</th><th scope="col">Status</th></tr></thead><tbody>' + rows + '</tbody></table>';
   }
 
@@ -143,6 +146,7 @@ ${order.map(skillCard).join('\n')}
 <li>Stuck? After 6 seconds the question is read again, at 10 Vivu looks at the right balloon, and at 14 that balloon glows.</li>
 <li>A right answer on the first try earns a star. Tapping every balloon as fast as possible earns none.</li>
 <li>After ten bites Vivu is full. The stars are counted up and fill the bar that makes Vivu grow, through four sizes.</li>
+<li>Stars also buy hats and glasses for Vivu: twelve outfits, from 5 to 20 stars each. The hat button on the menu and after a meal opens the wardrobe, never in the middle of a meal. Spending a star never makes Vivu smaller, and no outfit costs money.</li>
 <li>Three right in a row and Vivu dances. Five in a row brings a golden balloon with a bonus star.</li>
 </ul>
 
@@ -152,7 +156,7 @@ ${order.map(skillCard).join('\n')}
 <div id="progress-body"><p>Loading progress.</p><noscript><p>Turn on JavaScript to see progress.</p></noscript></div>
 <div class="row-actions">
 <button type="button" class="btn btn-quiet" id="reset">Start over</button>
-<span id="reset-ask" hidden>This clears Vivu’s stars, size and every skill’s level in this browser. Close other Hungry Vivu tabs first. <button type="button" class="btn btn-quiet" id="reset-yes">Yes, clear</button> <button type="button" class="btn btn-quiet" id="reset-no">Not now</button></span>
+<span id="reset-ask" hidden>This clears Vivu’s stars, size, outfits and every skill’s level in this browser. Close other Hungry Vivu tabs first. <button type="button" class="btn btn-quiet" id="reset-yes">Yes, clear</button> <button type="button" class="btn btn-quiet" id="reset-no">Not now</button></span>
 <span class="saved" id="reset-done" role="status"></span>
 </div>
 </div>
@@ -203,7 +207,7 @@ export const FAQ_WEB = [
   ['Vivu fell asleep and won’t wake up.', 'A grown-up has set a bedtime timer and today’s playtime is used up. Vivu wakes at 5:00 the next morning, or a grown-up can wake Vivu now on the <a href="/grown-ups/#bedtime">Grown-ups page</a>.'],
   ['Vivu forgot our progress.', 'Progress lives in the browser on the device where your child plays. It’s gone if the browser’s data for this site is cleared or in a private window, and a different device or browser starts fresh. There are no accounts, so there is nothing we could restore.'],
   ['Which devices does it work on?', 'Phones, tablets and computers with a recent Safari, Chrome, Edge or Firefox. For the biggest balloons, open the <a href="/play/">full-screen game</a>.'],
-  ['Is it really free?', 'Yes. Every skill on this website is free to play. There are no ads and nothing to buy here.'],
+  ['Is it really free?', 'Yes. Every skill on this website is free to play. There are no ads, and nothing here costs money: the hats Vivu wears are paid for with stars your child earns by answering.'],
   ['Do you collect my child’s data?', 'No. Nothing is collected or sent anywhere, and the site sets no cookies. The <a href="/privacy/">privacy policy</a> has the details.'],
 ];
 export const FAQ_APP = [
@@ -275,7 +279,7 @@ ${pageHead({ current: '/privacy/', title: 'Privacy policy', lede: 'Hungry Vivu c
 <p>Hungry Vivu is made by ${MAKER}, an independent developer (“we”, “us”). This policy covers the website hungryvivu.com, the game you can play on it, and the Hungry Vivu app for iPhone: version 1, in the App Store today, and version 2 when it is released.</p>
 
 <h2>The game on this website</h2>
-<p>The game runs in your browser. It keeps its progress in your browser’s storage on your device: stars, Vivu’s size, which questions have been answered, today’s playtime and whether Vivu is asleep. The settings on the Grown-ups page, such as the bedtime timer, are kept the same way. None of it is sent to us or to anyone else, and we can’t see it.</p>
+<p>The game runs in your browser. It keeps its progress in your browser’s storage on your device: stars, Vivu’s size, the outfits Vivu has and wears, which questions have been answered, today’s playtime and whether Vivu is asleep. The settings on the Grown-ups page, such as the bedtime timer, are kept the same way. None of it is sent to us or to anyone else, and we can’t see it.</p>
 <p>To delete it, use <a href="/grown-ups/#device">Start over</a> on the Grown-ups page, or clear this site’s data in your browser’s settings.</p>
 <p>The pages, fonts, game and sounds all come from hungryvivu.com. The voice is recorded and plays from our own files. Only if those files can’t load does the game use your browser’s built-in speech voice instead; some browsers use an online service for that voice, and the only words it reads are the game’s own questions and answers.</p>
 

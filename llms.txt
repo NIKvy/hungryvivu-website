@@ -20,7 +20,7 @@ Seven skills, each a "dish" on Vivu's menu. A skill moves up a level when 8 of t
 
 - A meal is ten questions. Right answers pop and Vivu eats them; the voice says the answer back ("Yes! Seven!").
 - A wrong balloon doesn't pop: it floats away and the question is read again. The game never says "wrong", and there is no timer.
-- Hints come at 6, 10 and 14 seconds. A right answer on the first try earns a star; stars make Vivu grow through four sizes.
+- Hints come at 6, 10 and 14 seconds. A right answer on the first try earns a star; stars make Vivu grow through four sizes and buy it hats and glasses (twelve outfits, earned by playing, never sold).
 - A grown-up can set a daily bedtime timer; when time is up Vivu sleeps until 5:00 the next morning.
 - Progress is stored only in the browser on the device. Nothing is sent anywhere.
 

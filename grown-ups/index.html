@@ -124,6 +124,7 @@
 <li>Stuck? After 6 seconds the question is read again, at 10 Vivu looks at the right balloon, and at 14 that balloon glows.</li>
 <li>A right answer on the first try earns a star. Tapping every balloon as fast as possible earns none.</li>
 <li>After ten bites Vivu is full. The stars are counted up and fill the bar that makes Vivu grow, through four sizes.</li>
+<li>Stars also buy hats and glasses for Vivu: twelve outfits, from 5 to 20 stars each. The hat button on the menu and after a meal opens the wardrobe, never in the middle of a meal. Spending a star never makes Vivu smaller, and no outfit costs money.</li>
 <li>Three right in a row and Vivu dances. Five in a row brings a golden balloon with a bonus star.</li>
 </ul>
 
@@ -133,7 +134,7 @@
 <div id="progress-body"><p>Loading progress.</p><noscript><p>Turn on JavaScript to see progress.</p></noscript></div>
 <div class="row-actions">
 <button type="button" class="btn btn-quiet" id="reset">Start over</button>
-<span id="reset-ask" hidden>This clears Vivu’s stars, size and every skill’s level in this browser. Close other Hungry Vivu tabs first. <button type="button" class="btn btn-quiet" id="reset-yes">Yes, clear</button> <button type="button" class="btn btn-quiet" id="reset-no">Not now</button></span>
+<span id="reset-ask" hidden>This clears Vivu’s stars, size, outfits and every skill’s level in this browser. Close other Hungry Vivu tabs first. <button type="button" class="btn btn-quiet" id="reset-yes">Yes, clear</button> <button type="button" class="btn btn-quiet" id="reset-no">Not now</button></span>
 <span class="saved" id="reset-done" role="status"></span>
 </div>
 </div>
@@ -208,7 +209,10 @@
     }).join('');
     var played = saved.day === todayKey() ? Math.round((saved.playedSec || 0) / 60) : 0;
     var stars = saved.stars || 0, size = saved.size || 1;
+    var closet = saved.wardrobe || {}, own = Array.isArray(closet.owned) ? closet.owned.length : 0, left = Math.max(0, stars - (Number(closet.spent) || 0));
+    var all = window.HungryVivu && HungryVivu.OUTFITS ? HungryVivu.OUTFITS.length : 12;
     box.innerHTML = '<p><strong>' + stars + (stars === 1 ? ' star' : ' stars') + '</strong> so far. Vivu is size <strong>' + size + ' of 4</strong>. Played today: <strong>' + played + ' min</strong>.</p>' +
+      '<p>Vivu has <strong>' + own + ' of ' + all + '</strong> outfits and <strong>' + left + (left === 1 ? ' star' : ' stars') + '</strong> to spend.</p>' +
       '<table><thead><tr><th scope="col">Skill</th><th scope="col">Level</th><th scope="col">Knows</th><th scope="col">Status</th></tr></thead><tbody>' + rows + '</tbody></table>';
   }
 

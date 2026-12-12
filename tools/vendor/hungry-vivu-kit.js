@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"HungryVivu","components":[{"name":"Vivu"},{"name":"Balloon"},{"name":"QuestionCard"},{"name":"Gumdrops"},{"name":"Pop"},{"name":"SoundWord"},{"name":"Sky"},{"name":"Stars"},{"name":"GrowthBar"},{"name":"PlayButton"},{"name":"Note"},{"name":"Button"},{"name":"IconButton"},{"name":"Icon"},{"name":"Picture"},{"name":"Wordmark"}]} */
+/* @ds-bundle: {"format":4,"namespace":"HungryVivu","components":[{"name":"Vivu"},{"name":"Balloon"},{"name":"QuestionCard"},{"name":"Gumdrops"},{"name":"Pop"},{"name":"SoundWord"},{"name":"Sky"},{"name":"Stars"},{"name":"GrowthBar"},{"name":"PlayButton"},{"name":"Note"},{"name":"Button"},{"name":"IconButton"},{"name":"Icon"},{"name":"Picture"},{"name":"Wordmark"},{"name":"Outfit"},{"name":"ShelfTile"},{"name":"StarTag"},{"name":"BuyButton"}]} */
 (function () {
 'use strict';
 const { PICTURES, pictureSVG } = (function () {
@@ -304,6 +304,269 @@ function pictureSVG(name, size = 70, o = {}) {
 
 return { PICTURES, pictureSVG };
 })();
+const { OUTFITS, OUTFIT, SEAT, wornHat, wornFace, outfitDraw } = (function () {
+// Hungry Vivu 2.0 · outfits (piece P3b)
+// Twelve things Vivu can wear: nine for the head and three for the eyes. Data and pure functions that return
+// SVG strings, like the rest of the kit. The kit (vivu-kit.mjs) imports this file and passes on what a page needs.
+//
+// Three rules keep an outfit from changing anything else in the game:
+//   1. The curl stays bare. Nothing covers it, lifts it or hangs from it: with the round head under it, it
+//      has to keep reading as "?" and "!". So a hat sits beside the curl's root, on the left of the head,
+//      leaning with the head's slope.
+//   2. An outfit never rises above the curl's reach (y = -92 in rig units) and is never wider than the head,
+//      so no balloon lane, card or button has to move for it.
+//   3. It prints as everything else does: flat plates 3 pt left and 2 pt up of an Ink key line.
+//
+// A hat is drawn in its own frame: the origin is the seat (a point on the head's outline), x runs along the
+// head's slope, up is -y, and the frame is drawn 1.2 times its size. Glasses are drawn straight in rig units,
+// centred on the eyes. Paths use M, L, C, Q and Z with absolute coordinates only, so they can be turned,
+// moved and wobbled with the line.
+
+const r1 = (n) => Math.round(n * 10) / 10;
+const SEAT = { x: 196, y: 49, rot: -19.5, k: 1.2 };
+const INK = '#1D1530';
+
+// ---------- path helpers ----------
+const mapPath = (d, fn) => d.replace(/(-?\d*\.?\d+)[ ,]+(-?\d*\.?\d+)/g, (m, x, y) => { const [a, b] = fn(Number(x), Number(y)); return `${r1(a)} ${r1(b)}`; });
+const move = (d, dx, dy) => mapPath(d, (x, y) => [x + dx, y + dy]);
+const turn = (d, deg, cx = 0, cy = 0) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return mapPath(d, (x, y) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c]); };
+const flipX = (d, cx = 0) => mapPath(d, (x, y) => [2 * cx - x, y]);
+const scale = (d, kx, ky = kx, cx = 0, cy = 0) => mapPath(d, (x, y) => [cx + (x - cx) * kx, cy + (y - cy) * ky]);
+const K4 = 0.5523;
+const ell = (cx, cy, rx, ry = rx) => `M${r1(cx)} ${r1(cy - ry)}C${r1(cx + rx * K4)} ${r1(cy - ry)} ${r1(cx + rx)} ${r1(cy - ry * K4)} ${r1(cx + rx)} ${r1(cy)}C${r1(cx + rx)} ${r1(cy + ry * K4)} ${r1(cx + rx * K4)} ${r1(cy + ry)} ${r1(cx)} ${r1(cy + ry)}C${r1(cx - rx * K4)} ${r1(cy + ry)} ${r1(cx - rx)} ${r1(cy + ry * K4)} ${r1(cx - rx)} ${r1(cy)}C${r1(cx - rx)} ${r1(cy - ry * K4)} ${r1(cx - rx * K4)} ${r1(cy - ry)} ${r1(cx)} ${r1(cy - ry)}Z`;
+function star(cx, cy, R, r, rot = -90) {
+  let d = '';
+  for (let i = 0; i < 10; i++) { const a = (rot + i * 36) * Math.PI / 180, q = i % 2 ? r : R; d += `${i ? 'L' : 'M'}${r1(cx + Math.cos(a) * q)} ${r1(cy + Math.sin(a) * q)}`; }
+  return d + 'Z';
+}
+// The line wobble: Vivu's outline is redrawn in six variants, and what Vivu wears is redrawn with it. A point
+// moves by where it is, not by its place in the path, so two shapes that share an edge still meet.
+const AMP = 1.5;
+const jit = (seed, x, y, k) => { const v = Math.sin(seed * 91.7 + x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
+const wob = (d, seed) => (seed ? mapPath(d, (x, y) => [x + jit(seed, x, y, 0) * AMP, y + jit(seed, x, y, 1) * AMP]) : d);
+
+// ---------- layers ----------
+// shape(d, fill, sw): a plate printed off the line, then its Ink outline.   line(d, sw): Ink only.
+// plate(d, fill): colour only (dots, panels).   glint(d, colour, sw): a stroke printed with the plates.
+// hole(outer, inner, fill): a frame with a window in it.   clip(d, layers): layers kept inside d.
+// swing(pivot, layers, k): a loose part that sways about its pivot (a pompom).
+// spin(cx, layers): parts that turn about the upright through x = cx (the propeller's blades).
+const shape = (d, fill, sw = 10) => ({ d, fill, sw });
+const line = (d, sw = 7) => ({ d, sw, only: 'line' });
+const plate = (d, fill) => ({ d, fill, only: 'plate' });
+const glint = (d, stroke, sw = 8) => ({ d, stroke, sw, only: 'glint' });
+const hole = (outer, inner, fill, sw = 9, swIn = 7) => ({ inner, outer, fill, sw, swIn, only: 'hole' });
+const clip = (d, layers) => ({ clip: d, layers });
+const swing = (pivot, layers, k = 1) => ({ pivot, layers, k });
+const spin = (cx, layers) => ({ spin: cx, layers });
+
+// ---------- the twelve ----------
+// Each: { id, name, slot: 'hat' | 'face', price (stars), box: [x0, y0, x1, y1] of its picture,
+// layers(C, tile) }. tile is true for the picture on a shelf tile.
+const PETAL = 'M0 -15C-14 -18 -16 -48 0 -53C16 -48 14 -18 0 -15Z';
+const HEART_OUT = 'M0 -38C-14 -68 -64 -68 -64 -18C-64 22 -20 46 0 70C20 46 64 22 64 -18C64 -68 14 -68 0 -38Z';
+const HEART_IN = 'M0 -26C-10 -47 -47 -47 -47 -13C-47 16 -14 34 0 51C14 34 47 16 47 -13C47 -47 10 -47 0 -26Z';
+const EYE = [[226, 151], [374, 151]];
+// The two arms of a pair of glasses, from the frame's outer edge toward the side of the head. On a shelf
+// picture they are short stubs, so the frames can be drawn bigger.
+const arms = (x, y, tile) => { const len = tile ? 14 : 56, d = `M${x} ${y}L${x - len} ${r1(y + len * 0.15)}`; return [line(d, 9), line(flipX(d, 300), 9)]; };
+
+const OUTFITS = [
+  {
+    id: 'apple', name: 'Apple', slot: 'hat', price: 5, box: [-66, -112, 66, 16],
+    layers: (C) => [
+      shape('M0 -76C-20 -92 -58 -80 -58 -40C-58 -4 -28 12 0 2C28 12 58 -4 58 -40C58 -80 20 -92 0 -76Z', C.tomato),
+      glint('M-38 -44C-40 -58 -32 -68 -20 -71', C.white, 9),
+      line('M0 -74Q-1 -87 7 -93', 8),
+      shape('M7 -88C17 -104 39 -106 51 -96C41 -82 21 -78 7 -88Z', C.leaf, 7),
+    ],
+  },
+  {
+    id: 'party', name: 'Party hat', slot: 'hat', price: 5, box: [-62, -114, 62, 36],
+    layers: (C) => [
+      shape('M-46 6C-32 -28 -12 -62 3 -90C18 -62 34 -28 46 6Q0 22 -46 6Z', C.pool),
+      plate(ell(-9, -18, 9), C.sunflower), plate(ell(15, -42, 8), C.sunflower), plate(ell(-2, -64, 6), C.sunflower), plate(ell(25, -8, 6.5), C.sunflower), plate(ell(-28, -3, 5.5), C.sunflower),
+      shape('M-50 2Q0 19 50 2L48 16Q0 33 -48 16Z', C.bubblegum, 8),
+      swing([3, -86], [shape(ell(3, -97, 13), C.bubblegum, 8)], 1),
+    ],
+  },
+  {
+    id: 'bow', name: 'Bow', slot: 'hat', price: 10, box: [-88, -72, 88, 14],
+    layers: (C) => {
+      const loop = 'M-10 -22C-26 -60 -74 -68 -80 -30C-84 2 -34 4 -10 -8Z', c1 = 'M-20 -20Q-38 -28 -52 -27', c2 = 'M-20 -11Q-36 -8 -48 -11';
+      return [
+        shape(loop, C.bubblegum), shape(flipX(loop), C.bubblegum),
+        line(c1, 6), line(c2, 6), line(flipX(c1), 6), line(flipX(c2), 6),
+        shape('M-14 -31Q0 -37 14 -31Q19 -14 14 3Q0 9 -14 3Q-19 -14 -14 -31Z', C.bubblegum, 9),
+      ];
+    },
+  },
+  {
+    id: 'chef', name: 'Chef hat', slot: 'hat', price: 10, box: [-90, -114, 90, 28],
+    layers: (C) => [
+      shape(scale('M-48 -18C-84 -22 -88 -68 -56 -76C-54 -110 -10 -118 6 -94C22 -118 70 -106 62 -74C90 -62 84 -22 48 -18Z', 0.96, 0.9, 0, -18), C.white),
+      line('M-20 -32Q-16 -52 -27 -64', 6), line('M20 -32Q20 -50 29 -60', 6),
+      shape('M-48 8Q0 24 48 8L50 -22Q0 -8 -50 -22Z', C.white),
+    ],
+  },
+  {
+    id: 'daisy', name: 'Daisy', slot: 'hat', price: 10, box: [-66, -112, 70, 18],
+    layers: (C) => {
+      const cy = -50, out = [shape('M10 -2C26 -24 54 -20 64 -4C46 10 24 10 10 -2Z', C.leaf, 7)];
+      for (let i = 0; i < 8; i++) out.push(shape(move(turn(PETAL, i * 45 + 22.5), 0, cy), C.white, 7));
+      out.push(shape(ell(0, cy, 17), C.sunflower, 7));
+      return out;
+    },
+  },
+  {
+    id: 'propeller', name: 'Propeller cap', slot: 'hat', price: 15, box: [-70, -108, 70, 28],
+    layers: (C) => {
+      const blade = 'M0 -86C-14 -102 -50 -100 -54 -86C-50 -73 -14 -74 0 -86Z';
+      return [
+        shape('M-60 6C-62 -42 -30 -62 0 -62C30 -62 62 -42 60 6Q0 24 -60 6Z', C.sunflower, 0),
+        plate('M-60 6C-62 -42 -30 -62 0 -62C-16 -40 -24 -10 -22 15Q-42 12 -60 6Z', C.tomato),
+        plate('M60 6C62 -42 30 -62 0 -62C16 -40 24 -10 22 15Q42 12 60 6Z', C.pool),
+        line('M0 -62C-16 -40 -24 -10 -22 15', 6), line('M0 -62C16 -40 24 -10 22 15', 6),
+        line('M-60 6C-62 -42 -30 -62 0 -62C30 -62 62 -42 60 6Q0 24 -60 6Z', 10),
+        line('M0 -62L0 -84', 8),
+        spin(0, [shape(blade, C.leaf, 7), shape(flipX(blade), C.leaf, 7)]),
+        shape(ell(0, -86, 7.5), C.paper, 6),
+      ];
+    },
+  },
+  {
+    id: 'dino', name: 'Dino cap', slot: 'hat', price: 15, box: [-82, -106, 82, 32],
+    layers: (C) => {
+      const rimY = (x) => { const t = (x / 60 + 1) / 2; return 6 + 36 * t * (1 - t); };
+      const out = [
+        shape('M-58 -34L-78 -66L-40 -54Z', C.tomato, 8), shape('M-36 -58L-31 -99L-4 -66Z', C.tomato, 8),
+        shape('M4 -66L31 -99L36 -58Z', C.tomato, 8), shape('M40 -54L78 -66L58 -34Z', C.tomato, 8),
+      ];
+      for (const x of [-36, -18, 0, 18, 36]) { const y = rimY(x) - 3; out.push(shape(`M${x - 8.5} ${r1(y)}L${x} ${r1(y + 15)}L${x + 8.5} ${r1(y)}Z`, C.white, 5)); }
+      out.push(shape('M-60 6C-64 -40 -36 -66 0 -66C36 -66 64 -40 60 6Q0 24 -60 6Z', C.leaf));
+      out.push(shape(ell(-25, -27, 12.5), C.white, 5.5), shape(ell(25, -27, 12.5), C.white, 5.5));
+      out.push(plate(ell(-22, -23, 5.6), C.ink), plate(ell(28, -23, 5.6), C.ink));
+      return out;
+    },
+  },
+  {
+    id: 'nightcap', name: 'Nightcap', slot: 'hat', price: 20, box: [-122, -108, 64, 40],
+    layers: (C) => {
+      const body = 'M52 6C58 -46 30 -94 -18 -98C-62 -102 -94 -72 -100 -34C-86 -54 -68 -60 -50 -52C-54 -30 -54 -12 -52 6Q0 24 52 6Z';
+      return [
+        plate(body, C.grape),
+        clip(body, [glint('M-70 -24Q0 -4 70 -30', C.paper, 17), glint('M-66 -62Q-6 -44 66 -70', C.paper, 17), glint('M-86 -88L-66 -50', C.paper, 15)]),
+        line(body, 10),
+        shape('M-56 2Q0 20 56 2L54 18Q0 36 -54 18Z', C.paper, 9),
+        swing([-98, -40], [shape(ell(-103, -24, 15), C.sunflower, 8)], 1),
+      ];
+    },
+  },
+  {
+    id: 'crown', name: 'Crown', slot: 'hat', price: 20, box: [-78, -98, 78, 28],
+    layers: (C) => [
+      shape('M-52 -12C-52 -44 -36 -53 -28 -51C-16 -53 -6 -42 0 -32C6 -42 16 -53 28 -51C36 -53 52 -44 52 -12Z', C.tomato, 8),
+      shape('M-54 6L-63 -52L-30 -17L0 -76L30 -17L63 -52L54 6Q0 24 -54 6Z', C.sunflower),
+      shape('M-54 6Q0 24 54 6L56 -12Q0 6 -56 -12Z', C.paper, 8),
+      line('M-30 4L-29.5 4', 6), line('M0 9L0.5 9', 6), line('M30 4L30.5 4', 6),
+      shape(ell(-63, -57, 9.5), C.bubblegum, 7), shape(ell(0, -81, 10.5), C.pool, 7), shape(ell(63, -57, 9.5), C.leaf, 7),
+    ],
+  },
+  {
+    id: 'round', name: 'Round glasses', slot: 'face', price: 5, browLift: 14, box: [146, 88, 454, 214],
+    layers: (C, tile) => [
+      line('M277 141Q300 128 323 141', 9), ...arms(173, 143, tile),
+      ...EYE.map(([x, y]) => hole(ell(x, y, 55), ell(x, y, 41), C.pool)),
+    ],
+  },
+  {
+    id: 'stars', name: 'Star glasses', slot: 'face', price: 10, browLift: 30, box: [140, 74, 460, 224],
+    layers: (C, tile) => [
+      line('M286 140Q300 132 314 140', 9), ...arms(160, 142, tile),
+      ...EYE.map(([x, y], i) => hole(star(x, y + 1, 72, 48, -90 + (i ? 22 : -22)), star(x, y + 1, 55, 38, -90 + (i ? 22 : -22)), C.sunflower)),
+    ],
+  },
+  {
+    id: 'hearts', name: 'Heart glasses', slot: 'face', price: 15, browLift: 28, box: [146, 80, 454, 226],
+    layers: (C, tile) => [
+      line('M284 136Q300 128 316 136', 9), ...arms(164, 133, tile),
+      ...EYE.map(([x, y]) => hole(move(HEART_OUT, x, y + 1), move(HEART_IN, x, y + 1), C.tomato)),
+    ],
+  },
+];
+const OUTFIT = Object.fromEntries(OUTFITS.map((o) => [o.id, o]));
+
+// ---------- drawing ----------
+// An outfit is drawn once for each line variant and print offset into a template and kept; a frame of motion
+// only fills in what moves (the sway of a loose part, the propeller's turn), so wearing something costs a
+// frame next to nothing. \u0001name\u0002 marks a place to fill.
+const SLOT = (name) => `\u0001${name}\u0002`;
+function drawTo(layers, off, seed, n) {
+  let out = '';
+  for (const L of layers) {
+    if (L.clip) { const id = `${SLOT('u')}c${++n.clip}`; out += `<clipPath id="${id}"><path d="${wob(L.clip, seed)}" transform="${off}"/></clipPath><g clip-path="url(#${id})">${drawTo(L.layers, off, seed, n)}</g>`; continue; }
+    if (L.pivot) { out += `<g transform="rotate(${SLOT('w' + L.k)} ${L.pivot[0]} ${L.pivot[1]})">${drawTo(L.layers, off, seed, n)}</g>`; continue; }
+    if (L.spin != null) { out += `<g transform="translate(${L.spin} 0) scale(${SLOT('s')} 1) translate(${-L.spin} 0)">${drawTo(L.layers, off, seed, n)}</g>`; continue; }
+    if (L.only === 'line') { out += `<path d="${wob(L.d, seed)}" fill="none" stroke="${INK}" stroke-width="${L.sw}" stroke-linecap="round" stroke-linejoin="round"/>`; continue; }
+    if (L.only === 'plate') { out += `<path d="${wob(L.d, seed)}" fill="${L.fill}" transform="${off}"/>`; continue; }
+    if (L.only === 'glint') { out += `<path d="${wob(L.d, seed)}" fill="none" stroke="${L.stroke}" stroke-width="${L.sw}" stroke-linecap="round" stroke-linejoin="round" transform="${off}"/>`; continue; }
+    if (L.only === 'hole') {
+      const a = wob(L.outer, seed), b = wob(L.inner, seed);
+      out += `<path d="${a}${b}" fill="${L.fill}" fill-rule="evenodd" transform="${off}"/><path d="${a}" fill="none" stroke="${INK}" stroke-width="${L.sw}" stroke-linejoin="round"/><path d="${b}" fill="none" stroke="${INK}" stroke-width="${L.swIn}" stroke-linejoin="round"/>`;
+      continue;
+    }
+    const d = wob(L.d, seed);
+    out += `<path d="${d}" fill="${L.fill}" transform="${off}"/>` + (L.sw ? `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${L.sw}" stroke-linecap="round" stroke-linejoin="round"/>` : '');
+  }
+  return out;
+}
+const kept = new Map();
+function template(f, reg, C, seed, tile) {
+  const key = `${f.id}|${seed || 0}|${r1(reg[0])}|${r1(reg[1])}|${tile ? 1 : 0}`;
+  let t = kept.get(key);
+  if (t == null) {
+    if (kept.size > 400) kept.clear();
+    t = drawTo(f.layers(C, tile), `translate(${r1(reg[0])} ${r1(reg[1])})`, seed || 0, { clip: 0 });
+    kept.set(key, t);
+  }
+  return t;
+}
+// The propeller seen from the front: its blades narrow as it turns and never vanish.
+const bladeK = (deg) => { const k = Math.cos((deg || 0) * Math.PI / 180); return Math.abs(k) < 0.14 ? (k < 0 ? -0.14 : 0.14) : r1(k * 100) / 100; };
+const fill = (t, m, uid) => t.replace(/\u0001([a-z])([^\u0002]*)\u0002/g, (all, kind, arg) => (kind === 'u' ? uid : kind === 's' ? bladeK(m.spin) : r1((m.swing || 0) * Number(arg))));
+
+// What Vivu wears, as markup in rig units. Called by the rig: the hat goes over the head's outline and under
+// the curl, the glasses over the eyes. o: { reg: [dx, dy] the print offset in rig units, C the palette, uid }
+// m: { lean, lift (a hat follows the head a beat late), swing (loose parts), spin (the propeller), boil (the
+// line variant, 0 for none) }.
+function wornHat(id, o, m = {}) {
+  const f = OUTFIT[id];
+  if (!f || f.slot !== 'hat') return '';
+  // the print offset as the hat's frame sees it (the seat's own turn; the small lean is left out, so a
+  // rocking hat does not redraw)
+  const k = SEAT.k, a = -SEAT.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  const reg = [(o.reg[0] * c - o.reg[1] * s) / k, (o.reg[0] * s + o.reg[1] * c) / k];
+  return `<g transform="translate(${SEAT.x} ${r1(SEAT.y - (m.lift || 0))}) rotate(${r1(SEAT.rot + (m.lean || 0))}) scale(${k})">${fill(template(f, reg, o.C, m.boil, false), m, o.uid || 'w')}</g>`;
+}
+function wornFace(id, o, m = {}) {
+  const f = OUTFIT[id];
+  if (!f || f.slot !== 'face') return '';
+  const lift = (m.lift || 0) * 0.4;
+  return `<g${Math.abs(lift) > 0.05 ? ` transform="translate(0 ${r1(-lift)})"` : ''}>${fill(template(f, o.reg, o.C, m.boil, false), m, o.uid || 'w')}</g>`;
+}
+
+// An outfit alone, for a shelf tile or as an asset: size is the picture's longer side in px. A hat is drawn
+// upright here, with no lean. o: { C, label, decor, uid }
+function outfitSVG(id, size = 72, o = {}) {
+  const f = OUTFIT[id];
+  if (!f) return '';
+  const [x0, y0, x1, y1] = f.box, w = x1 - x0, h = y1 - y0, k = size / Math.max(w, h);
+  const label = o.decor ? ' aria-hidden="true"' : ` role="img" aria-label="${o.label || f.name}"`;
+  return `<svg viewBox="${x0} ${y0} ${w} ${h}" width="${r1(w * k)}" height="${r1(h * k)}"${label} style="display: block; overflow: visible">${fill(template(f, [-3 / k, -2 / k], o.C, 0, true), {}, o.uid || 'o' + id)}</svg>`;
+}
+
+return { OUTFITS, OUTFIT, SEAT, wornHat, wornFace, outfitDraw: outfitSVG };
+})();
 // Hungry Vivu 2.0 · B2 "Bold Toy" kit
 // Pure functions that return SVG strings. Used by the canvas boards (Node) and the motion sample (browser).
 // Rig space: 600 units wide, the dome's base at y=300, centre x=300. "edge" is the local y of the
@@ -355,6 +618,9 @@ const BASE = {
   curl: CURL.rest,
   pLx: -214, pLy: -10, pLr: 0, pRx: 214, pRy: -10, pRr: 0, grip: 1,
   crumbs: 0, freckles: 3, boil: 0,
+  // What Vivu wears follows the head a beat late: a hat's lean (degrees) and lift (units), the sway of its
+  // loose parts (degrees) and the propeller's turn (degrees).
+  wLean: 0, wLift: 0, wSwing: 0, wSpin: 0,
 };
 const E = (o) => ({ ...BASE, ...o });
 
@@ -463,7 +729,8 @@ function paw(x, y, rot, grip, side, reg, skin) {
   return `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(rot)})${m}"><path d="${d}" fill="${skin}" transform="translate(${r1(reg[0] * (side === 'R' ? -1 : 1))} ${r1(reg[1])})"/><path d="${d}" fill="none" stroke="${C.ink}" stroke-width="9" stroke-linejoin="round"/>${fingers}</g>`;
 }
 
-// Returns the inner markup of a Vivu (no <svg> wrapper). o: { uid, reg:[dx,dy] local units, skin }
+// Returns the inner markup of a Vivu (no <svg> wrapper). o: { uid, reg:[dx,dy] local units, skin,
+// wear: { hat, face } (outfit ids: one for the head, one for the eyes) }
 function vivuInner(p, o = {}) {
   const uid = o.uid || 'v', reg = o.reg || [-7, -5], skin = o.skin || C.skin, seed = p.boil || 0, curlInk = o.curlInk || C.ink;
   const cheekR = 31 * p.cheek;
@@ -472,13 +739,18 @@ function vivuInner(p, o = {}) {
     `<circle cx="${158 + dx}" cy="${206 + dy}" r="3.5"/><circle cx="${442 - dx}" cy="${206 + dy}" r="3.5"/>`).join('');
   const m = mouthParts(p, uid);
   const brow = p.brow > 0.05 ? `<path d="M350 ${r1(104 - 6 * p.brow)}Q372 ${r1(90 - 10 * p.brow)} 398 ${r1(100 - 4 * p.brow)}" fill="none" stroke="${C.ink}" stroke-width="8" stroke-linecap="round" opacity="${r1(p.brow)}"/>` : '';
+  // What Vivu wears is part of the rig: the hat goes over the head's outline and under the curl, the glasses
+  // over the eyes, and with glasses on the thinking brow rides above the frame.
+  const wear = o.wear || {}, wm = { lean: p.wLean || 0, lift: p.wLift || 0, swing: p.wSwing || 0, spin: p.wSpin || 0, boil: seed }, wo = { reg, C, uid: uid + 'w' };
+  const hat = wear.hat ? wornHat(wear.hat, wo, wm) : '', face = wear.face ? wornFace(wear.face, wo, wm) : '';
+  const browUp = face && brow ? OUTFIT[wear.face].browLift || 0 : 0;
   const crumbs = p.crumbs > 0.05 ? `<g opacity="${r1(p.crumbs)}" stroke="${C.ink}" stroke-width="3.5"><circle cx="246" cy="222" r="6" fill="${C.sunflower}"/><circle cx="352" cy="226" r="5" fill="${C.tomato}"/><circle cx="336" cy="244" r="4.5" fill="${C.sunflower}"/></g>` : '';
   const body =
     `<g transform="translate(300 ${r1(p.edge)}) rotate(${r1(p.tilt)}) scale(${r1(p.sx * 100) / 100} ${r1(p.sy * 100) / 100}) translate(-300 ${r1(-p.edge)})">` +
     `<g transform="translate(${r1(reg[0])} ${r1(reg[1])})"><path d="${bodyPath(seed, true)}" fill="${skin}"/>${cheeks}${m.fill}</g>` +
-    `<path d="${bodyPath(seed, false)}" fill="none" stroke="${C.ink}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="${bodyPath(seed, false)}" fill="none" stroke="${C.ink}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>` + hat +
     `<path d="${curlPath(p.curl, seed)}" fill="none" stroke="${curlInk}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>` +
-    `<g fill="${C.ink}">${fr}</g>${eye(p, uid, 'L')}${eye(p, uid, 'R')}${brow}${m.line}${crumbs}</g>`;
+    `<g fill="${C.ink}">${fr}</g>${eye(p, uid, 'L')}${eye(p, uid, 'R')}${face}${browUp ? `<g transform="translate(0 ${-browUp})">${brow}</g>` : brow}${m.line}${crumbs}</g>`;
   const paws = paw(300 + p.pLx, p.edge + p.pLy, p.pLr, p.grip, 'L', reg, skin) + paw(300 + p.pRx, p.edge + p.pRy, p.pRr, p.grip, 'R', reg, skin);
   return body + paws;
 }
@@ -492,6 +764,9 @@ function vivuSVG(p, o = {}) {
   const label = o.label ? ` role="img" aria-label="${o.label}"` : ' aria-hidden="true"';
   return `<svg viewBox="${-padX} ${top} ${W} ${r1(H)}" width="${r1(width)}" height="${r1(H * scale)}"${label} style="display: block; overflow: hidden${o.style ? '; ' + o.style : ''}">${vivuInner(p, { ...o, reg })}${edge}</svg>`;
 }
+
+// An outfit alone: the picture on a shelf tile, or an asset. size is its longer side in px.
+const outfitSVG = (id, size = 72, o = {}) => outfitDraw(id, size, { ...o, C });
 
 // ---------- Balloons ----------
 const BAL = 'M58 6C88 4 112 26 111 56C110 88 86 116 63 128C40 118 10 94 8 60C6 28 28 8 58 6Z';
@@ -637,6 +912,7 @@ const ICONS = {
   close: `<path d="M8 8L24 24M24 8L8 24" fill="none" stroke="${C.ink}" stroke-width="3.4" stroke-linecap="round"/>`,
   ear: `<path d="M13.2 28.6C9.6 28.9 7.8 25.9 9.2 23C10 21.3 9.6 20.2 8.6 18.3C5.4 12.4 8 5.6 14.6 3.9C21 2.3 27 6.6 26.9 13.4C26.8 17.6 24 19.6 22.2 21.9C20.3 24.3 20.6 26.3 18.3 27.7C16.8 28.6 15 28.5 13.2 28.6Z" fill="${C.bubblegum}" transform="translate(-1.5 -1.5)"/><path d="M13.2 28.6C9.6 28.9 7.8 25.9 9.2 23C10 21.3 9.6 20.2 8.6 18.3C5.4 12.4 8 5.6 14.6 3.9C21 2.3 27 6.6 26.9 13.4C26.8 17.6 24 19.6 22.2 21.9C20.3 24.3 20.6 26.3 18.3 27.7C16.8 28.6 15 28.5 13.2 28.6ZM12.2 13.6C11.6 9.6 15.4 7 19 8.3C22.6 9.7 23.2 13.6 20.8 15.8C18.6 17.8 16.2 17.6 15.6 20.6" fill="none" stroke="${C.ink}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`,
   next: `<path d="M9 7L22 16L9 25Z" fill="${C.leaf}" transform="translate(-1.5 -1.2)"/><path d="M9 7L22 16L9 25Z" fill="none" stroke="${C.ink}" stroke-width="2.8" stroke-linejoin="round"/>`,
+  hat: `<path d="M9 23.6L16 6.6L23 23.6Q16 27 9 23.6Z" fill="${C.pool}" transform="translate(-1.5 -1.5)"/><path d="M9 23.6L16 6.6L23 23.6M6.6 23.4Q16 28.6 25.4 23.4" fill="none" stroke="${C.ink}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="5.2" r="2.7" fill="${C.ink}"/>`,
 };
 const iconSVG = (name, size = 30, label) =>
   `<svg viewBox="0 0 32 32" width="${size}" height="${size}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'} style="display: block">${ICONS[name]}</svg>`;
@@ -713,9 +989,13 @@ function dotsSVG(n, color, o = {}) {
   const vw = Math.max(1, n) * 14 - 2, w = o.width || vw;
   return `<svg viewBox="0 0 ${vw} 12" width="${r1(w)}" height="${r1(12 * w / vw)}" aria-hidden="true" style="display: block"><g${o.colors ? '' : ` fill="${color}"`} stroke="${C.ink}" stroke-width="1.6">${c}</g></svg>`;
 }
+// A four-point spark, Paper with an Ink edge: something is new.
+const sparkSVG = (size = 22) => `<svg viewBox="-8 -8 16 16" width="${size}" height="${size}" aria-hidden="true" style="display: block; overflow: visible"><path d="M0 -7Q1 -1 7 0Q1 1 0 7Q-1 1 -7 0Q-1 -1 0 -7Z" fill="${C.paper}" stroke="${C.ink}" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
+// o: { tone: 'sunflower' (the speaker), size, pressed, spark (something new waits behind this button) }
 function iconButtonHTML(icon, label, o = {}) {
-  const speaker = o.tone === 'sunflower';
-  return `<button type="button" class="hv-press" aria-label="${label}" style="--hv-dx: ${speaker ? 2 : 3}px; --hv-dy: ${speaker ? 3 : 4}px; flex: none; width: ${o.size || 52}px; height: ${o.size || 52}px; box-sizing: border-box; border: 4px solid ${C.ink}; border-radius: ${speaker ? '18px 16px 19px 17px' : '18px 20px 16px 19px'}; background: ${speaker ? C.sunflower : C.white}; box-shadow: ${o.pressed ? '0 0 0' : speaker ? '2px 3px 0' : '3px 4px 0'} ${C.ink};${o.pressed ? ` transform: translate(${speaker ? '2px, 3px' : '3px, 4px'});` : ''} display: grid; place-items: center; padding: 0; cursor: pointer">${iconSVG(icon, 30)}</button>`;
+  const speaker = o.tone === 'sunflower', size = o.size || 52;
+  const spark = o.spark ? `<span style="position: absolute; right: -9px; top: -11px">${sparkSVG(22)}</span>` : '';
+  return `<button type="button" class="hv-press" aria-label="${label}" style="--hv-dx: ${speaker ? 2 : 3}px; --hv-dy: ${speaker ? 3 : 4}px; ${spark ? 'position: relative; ' : ''}flex: none; width: ${size}px; height: ${size}px; box-sizing: border-box; border: 4px solid ${C.ink}; border-radius: ${speaker ? '18px 16px 19px 17px' : '18px 20px 16px 19px'}; background: ${speaker ? C.sunflower : C.white}; box-shadow: ${o.pressed ? '0 0 0' : speaker ? '2px 3px 0' : '3px 4px 0'} ${C.ink};${o.pressed ? ` transform: translate(${speaker ? '2px, 3px' : '3px, 4px'});` : ''} display: grid; place-items: center; padding: 0; cursor: pointer">${iconSVG(icon, Math.round(size * 30 / 52))}${spark}</button>`;
 }
 function buttonCSS(o = {}) {
   const primary = (o.variant || 'primary') === 'primary';
@@ -910,6 +1190,35 @@ function noteHTML(title, text, o = {}) {
   return `<div style="box-sizing: border-box; padding: 18px 20px; background: ${C.paper}; color: ${C.ink}; border: 4px solid ${C.ink}; border-radius: 20px 24px 18px 22px; transform: rotate(${o.tilt ?? -1.2}deg)${o.width ? `; width: ${o.width}px` : ''}"><p style="margin: 0; font: 400 26px/1.15 ${FONT.display}">${title}</p><p style="margin: 6px 0 0; font: 400 17px/1.4 ${FONT.reading}">${text}</p></div>`;
 }
 
+// ---------- The wardrobe: what stars buy ----------
+// The price on a shelf tile: a star and a number. Sunflower when there are enough stars, Paper while saving.
+function priceTagHTML(price, ready) {
+  return `<span style="position: absolute; right: -9px; bottom: -12px; display: flex; align-items: center; gap: 2px; height: 30px; box-sizing: border-box; padding: 0 8px 0 5px; border: 3.5px solid ${C.ink}; border-radius: 13px 15px 12px 14px; background: ${ready ? C.sunflower : C.paper}; font: 700 19px/1 ${FONT.reading}; color: ${C.ink}; transform: rotate(-3deg)"><span style="line-height: 0">${iconSVG('star', 19)}</span><span>${price}</span></span>`;
+}
+// One shelf tile, 100 by 100: an outfit's picture on a card. o: { outfit, state, tilt, uid, decor }
+//   saving  for sale, not enough stars yet: flat Paper and a faint picture, it cannot be pressed
+//   ready   for sale, enough stars: White on its ink block, the price Sunflower
+//   trying  pressed down while the outfit is on Vivu to try
+//   owned   Vivu has it: no price
+//   worn    it is on Vivu: the pen ring that marks a right answer
+const TILE_STATES = ['saving', 'ready', 'trying', 'owned', 'worn'];
+function shelfTileHTML(o = {}) {
+  const f = OUTFIT[o.outfit] || OUTFITS[0], state = TILE_STATES.includes(o.state) ? o.state : 'owned';
+  const flat = state === 'saving', down = state === 'trying', sale = flat || down || state === 'ready';
+  const says = `${f.name}${sale ? `, ${f.price} stars` : state === 'worn' ? ', on' : ''}`;
+  const pic = `<span style="display: block; line-height: 0${flat ? '; opacity: .34' : ''}">${outfitSVG(f.id, 66, { decor: true, uid: (o.uid || 'st') + f.id })}</span>`;
+  return `<div${o.decor ? ' aria-hidden="true"' : ` role="img" aria-label="${says}"`} style="position: relative; width: 100px; height: 100px; box-sizing: border-box; display: grid; place-items: center; border: 5px solid ${C.ink}; border-radius: 26px 30px 24px 28px; background: ${flat ? C.paper : C.white}; box-shadow: ${flat || down ? '0 0 0' : '5px 6px 0'} ${C.ink}; transform: rotate(${o.tilt ?? 0}deg)${down ? ' translate(5px, 6px)' : ''}; color: ${C.ink}">${pic}${state === 'worn' ? ringSVG(92, 86, { middle: true }) : ''}${sale ? priceTagHTML(f.price, !flat) : ''}</div>`;
+}
+// The stars there are to spend. It cannot be pressed, so it has no ink block.
+function starTagHTML(n, o = {}) {
+  return `<div role="img" aria-label="${n} stars to spend" style="display: inline-flex; align-items: center; gap: 5px; height: 46px; box-sizing: border-box; padding: 0 14px 0 9px; border: 4px solid ${C.ink}; border-radius: 18px 20px 16px 19px; background: ${C.paper}; color: ${C.ink}; font: 700 27px/1 ${FONT.reading}${o.bump ? '; transform: rotate(-4deg) scale(1.08)' : ''}">${iconSVG('star', 28)}<span>${n}</span></div>`;
+}
+// The wardrobe's one Tomato button: pay this many stars. White on Tomato only passes as large text, so the
+// number is 31 px.
+function buyButtonHTML(price, o = {}) {
+  return `<button type="button" class="hv-press" aria-label="Get it for ${price} stars" style="--hv-dx: 5px; --hv-dy: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 62px; min-width: 112px; box-sizing: border-box; padding: 0 20px 0 14px; border: 4px solid ${C.ink}; border-radius: 22px 26px 24px 20px; background: ${C.tomato}; color: ${C.white}; font: 700 31px/1 ${FONT.reading}; box-shadow: ${o.pressed ? '0 0 0' : '5px 6px 0'} ${C.ink};${o.pressed ? ' transform: translate(5px, 6px);' : ''} cursor: pointer">${iconSVG('star', 34)}<span>${price}</span></button>`;
+}
+
 // ---------- Every component as plain markup ----------
 // HungryVivu.html.<Name>(options) takes the same options as the React component of that name and returns a string,
 // so a page without React draws exactly what a page with React mounts. Text options are escaped here.
@@ -937,7 +1246,8 @@ const html = {
     const bodyW = num(o.width, SIZE_W[size]), padX = num(o.padX, 130);
     const p = vivuPose(name, { size, bodyW, homeBar: yes(o.homeBar), over: o.pose });
     if (o.wobble) p.boil = num(o.wobble, 0);
-    return vivuSVG(p, { width: bodyW * (600 + padX * 2) / 600, padX, uid: 'vk' + (++uidN), curlInk: skyOf(o) === 'night' ? C.paper : C.ink, edgeLine: yes(o.edgeLine), label: esc(o.label || 'Vivu, ' + name) });
+    const wear = { hat: OUTFIT[o.hat] && OUTFIT[o.hat].slot === 'hat' ? o.hat : undefined, face: OUTFIT[o.face] && OUTFIT[o.face].slot === 'face' ? o.face : undefined };
+    return vivuSVG(p, { width: bodyW * (600 + padX * 2) / 600, padX, uid: 'vk' + (++uidN), curlInk: skyOf(o) === 'night' ? C.paper : C.ink, edgeLine: yes(o.edgeLine), label: esc(o.label || 'Vivu, ' + name), wear });
   },
   Balloon(o = {}) {
     const width = num(o.width, 110);
@@ -973,12 +1283,17 @@ const html = {
   Button(o = {}) { return buttonHTML(esc(o.label), { variant: o.variant === 'quiet' ? 'quiet' : 'primary', pressed: yes(o.pressed) }); },
   IconButton(o = {}) {
     const icon = ICONS[o.icon] ? o.icon : 'home';
-    return iconButtonHTML(icon, esc(o.label || icon), { tone: o.tone, pressed: yes(o.pressed) });
+    return iconButtonHTML(icon, esc(o.label || icon), { tone: o.tone, pressed: yes(o.pressed), spark: yes(o.spark), size: o.size ? num(o.size, 52) : undefined });
   },
   Icon(o = {}) { return iconSVG(ICONS[o.name] ? o.name : 'star', num(o.size, 32), o.label ? esc(o.label) : undefined); },
   // One of the seventy first-sound pictures, by its word. decor: true hides it from screen readers.
   Picture(o = {}) { return pictureSVG(PICTURES[o.name] ? o.name : 'sun', num(o.size, 70), { label: o.label ? esc(o.label) : undefined, decor: yes(o.decor) }); },
   Wordmark(o = {}) { return wordmarkSVG({ width: num(o.width, 360) }); },
+  // One of the twelve outfits, alone, by its id. decor: true hides it from screen readers.
+  Outfit(o = {}) { return outfitSVG(OUTFIT[o.name] ? o.name : 'party', num(o.size, 72), { label: o.label ? esc(o.label) : undefined, decor: yes(o.decor), uid: 'vk' + (++uidN) }); },
+  ShelfTile(o = {}) { return shelfTileHTML({ outfit: OUTFIT[o.outfit] ? o.outfit : 'party', state: o.state, tilt: num(o.tilt, 0), decor: yes(o.decor), uid: 'vk' + (++uidN) }); },
+  StarTag(o = {}) { return starTagHTML(Math.max(0, Math.round(num(o.count, 0)))); },
+  BuyButton(o = {}) { return buyButtonHTML(Math.max(0, Math.round(num(o.price, 5))), { pressed: yes(o.pressed) }); },
 };
 
 // React components: each one mounts the markup that HungryVivu.html.<Name> returns, so React and plain pages
@@ -1018,7 +1333,11 @@ function IconButton(props) { return raw('span', html.IconButton(props), { style:
 function Icon(props) { return raw('span', html.Icon(props), { style: INLINE }); }
 function Picture(props) { return raw('span', html.Picture(props), { style: INLINE }); }
 function Wordmark(props) { return raw('span', html.Wordmark(props), { style: INLINE }); }
+function Outfit(props) { return raw('span', html.Outfit(props), { style: INLINE }); }
+function ShelfTile(props) { return raw('span', html.ShelfTile(props), { style: BLOCK, onClick: props.onClick }); }
+function StarTag(props) { return raw('span', html.StarTag(props), { style: BLOCK }); }
+function BuyButton(props) { return raw('span', html.BuyButton(props), { style: BLOCK, onClick: props.onClick }); }
 
-var api = { BASE, C, CURL, EXPR, FONT, ICONS, PICTURES, PRESS_CSS, SIZE_W, SKY, WORDMARK, WORDS, answerSVG, answerSize, balloonSVG, burstInner, buttonCSS, buttonHTML, cardHTML, cloudSVG, contrast, dotGridSVG, dotGridW, dotsSVG, earSVG, esc, growthBarHTML, gumdropsSVG, html, iconButtonHTML, iconSVG, lerp, letteringSVG, luminance, mix, moonSVG, noteHTML, pictureSVG, playButtonHTML, r1, ringSVG, sceneryHTML, shredsInner, skyBox, soundWordSVG, starBalloonSVG, starsHTML, starsSVG, sunSVG, themeSky, vivuInner, vivuPose, vivuSVG, wordSize, wordW, wordmarkSVG, Vivu, Balloon, QuestionCard, Gumdrops, Pop, SoundWord, Sky, Stars, GrowthBar, PlayButton, Note, Button, IconButton, Icon, Picture, Wordmark };
+var api = { BASE, C, CURL, EXPR, FONT, ICONS, OUTFIT, OUTFITS, PICTURES, PRESS_CSS, SEAT, SIZE_W, SKY, TILE_STATES, WORDMARK, WORDS, answerSVG, answerSize, balloonSVG, burstInner, buttonCSS, buttonHTML, buyButtonHTML, cardHTML, cloudSVG, contrast, dotGridSVG, dotGridW, dotsSVG, earSVG, esc, growthBarHTML, gumdropsSVG, html, iconButtonHTML, iconSVG, lerp, letteringSVG, luminance, mix, moonSVG, noteHTML, outfitSVG, pictureSVG, playButtonHTML, priceTagHTML, r1, ringSVG, sceneryHTML, shelfTileHTML, shredsInner, skyBox, soundWordSVG, sparkSVG, starBalloonSVG, starTagHTML, starsHTML, starsSVG, sunSVG, themeSky, vivuInner, vivuPose, vivuSVG, wordSize, wordW, wordmarkSVG, Vivu, Balloon, QuestionCard, Gumdrops, Pop, SoundWord, Sky, Stars, GrowthBar, PlayButton, Note, Button, IconButton, Icon, Picture, Wordmark, Outfit, ShelfTile, StarTag, BuyButton };
 window.HungryVivu = Object.assign(window.HungryVivu || {}, api);
 })();
