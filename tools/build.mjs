@@ -68,15 +68,15 @@ ${skills}
 
 ## The app
 
-- Coming soon to iPhone and iPad: plays offline, has a grown-up lock and a progress page. Counting, numbers and letters will be free; one $4.99 unlock adds the other four skills for the whole family. No subscription, no ads.
-- The Hungry Vivu app in the App Store today is version 1, an earlier virtual pet game (optional coin packs and Vivu Premium at $1.99 a month in the US). Help for it: ${SITE}/support/#app
+- Coming soon to iPhone and iPad as version 2 of the Hungry Vivu app: plays offline, has a grown-up lock and a progress page. Counting, numbers and letters are free; one $4.99 unlock adds the other four skills for the whole family through Family Sharing. No subscription, no ads, nothing collected.
+- Until then the Hungry Vivu app in the App Store is version 1, an earlier virtual pet game; its coin packs and Vivu Premium are no longer sold. Help for the app: ${SITE}/support/#app
 
 ## Pages
 
 - [Home](${SITE}/): the game, how it works, the menu of skills, facts for grown-ups
 - [Play full screen](${SITE}/play/): the game alone; add ?skill=count, number, sum, take, letter, sound or word to start in a skill
 - [For grown-ups](${SITE}/grown-ups/): every skill and level, how a meal plays, progress on this device, the bedtime timer
-- [Help](${SITE}/support/): sound, progress, the bedtime timer; Vivu Premium, cancelling, restoring and refunds for the current app
+- [Help](${SITE}/support/): sound, progress, the bedtime timer; the app's grown-ups area, restoring the unlock and refunds
 - [Privacy policy](${SITE}/privacy/): no personal information is collected from anyone, children included
 - [Terms of use](${SITE}/terms/)
 `);

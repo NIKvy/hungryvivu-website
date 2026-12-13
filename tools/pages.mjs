@@ -187,7 +187,7 @@ ${order.map(skillCard).join('\n')}
 <li>A progress page shows how each skill is going.</li>
 <li>Counting, numbers and letters stay free. One $4.99 unlock adds adding, taking away, first sounds and sight words for the whole family through Family Sharing. No subscription, no ads.</li>
 </ul>
-<p>The Hungry Vivu in the App Store today is our earlier virtual pet game. The learning game will reach it as a free update. Help for the current app is on the <a href="/support/#app">Help page</a>.</p>
+<p>The Hungry Vivu in the App Store today is our earlier virtual pet game. The learning game will reach it as a free update. Help for the app is on the <a href="/support/#app">Help page</a>.</p>
 
 <h2 id="privacy">Privacy, in short</h2>
 <p>Hungry Vivu collects nothing about you or your child. There are no accounts, ads, cookies or trackers, and the pages load nothing from anyone else. Progress stays in this browser. The <a href="/privacy/">privacy policy</a> says exactly what is stored and where.</p>
@@ -211,19 +211,20 @@ export const FAQ_WEB = [
   ['Do you collect my child’s data?', 'No. Nothing is collected or sent anywhere, and the site sets no cookies. The <a href="/privacy/">privacy policy</a> has the details.'],
 ];
 export const FAQ_APP = [
-  ['What is Vivu Premium?', 'An optional subscription in the app’s Shop: $1.99 a month in the US (the App Store shows the price in your country before you buy). It unlocks Void, Pearl and all six legendary skins, and it renews every month until you cancel.'],
-  ['How do I cancel Vivu Premium?', 'On your iPhone, open Settings, tap your name, then Subscriptions. Choose Vivu Premium and tap Cancel Subscription. While Premium is active you can also get there from the app: Settings, then Manage Subscription. Premium stays on until the end of the month you’ve paid for. Cancel at least 24 hours before it renews to avoid the next charge.'],
-  ['How do I get Premium back on a new iPhone?', 'Vivu Premium belongs to your Apple ID, and the app checks for it every time it starts. Sign in to the App Store with the same Apple ID, install Hungry Vivu and open it. If Premium doesn’t show, check that it’s active in Settings, your name, Subscriptions, then close Hungry Vivu completely and open it again.'],
-  ['Do coin packs carry over to another device?', 'No. Coin packs (Starter, Sweet Stash, Gold Rush and Mega Stash) add coins to the game on the iPhone you buy them on. They’re used up when you buy them, so the App Store can’t restore them. If coins you paid for went missing, ask Apple for a refund or write to us.'],
+  ['Where are the settings?', 'Behind the lock. Tap the lock button in the top left corner of Vivu’s menu, then type the three numbers the gate spells out in words. The grown-ups area has your child’s progress, the daily play time, sound and the purchase.'],
+  ['How do I unlock every skill?', 'In the grown-ups area, tap the Unlock button. It’s one purchase, not a subscription, and Family Sharing shares it with your family. Counting, Numbers and Letters are always free.'],
+  ['How do I get the unlock back on a new iPhone or iPad?', 'Sign in to the App Store with the same Apple ID, open Hungry Vivu’s grown-ups area and tap Restore purchase.'],
+  ['Vivu fell asleep in the app.', 'Today’s play time is used up. Vivu wakes the next morning, or a grown-up can tap Wake Vivu now in the grown-ups area.'],
   ['How do I get a refund?', 'Apple handles every payment and refund. Ask for one at <a href="https://reportaproblem.apple.com/">reportaproblem.apple.com</a>.'],
-  ['The app crashes or won’t open.', 'Close Hungry Vivu and open it again, and update it to the latest version in the App Store. If it keeps happening, write to us with your iPhone model and iOS version.'],
-  ['Does the app collect my data?', 'No. Your pet’s name, game progress and settings stay on your iPhone. There are no accounts, ads or analytics, and purchases go through Apple.'],
+  ['The app crashes or won’t open.', 'Close Hungry Vivu and open it again, and update it to the latest version in the App Store. If it keeps happening, write to us with your device model and its iOS or iPadOS version.'],
+  ['Does the app collect my child’s data?', 'No. Progress and settings stay on the device. There are no accounts, ads, analytics or third-party code, and the purchase goes through Apple.'],
+  ['We played the virtual pet game before.', 'Version 2 replaces the earlier pet game, and its coin packs and Vivu Premium are no longer sold. If you paid for something you can no longer use, ask Apple for a refund at <a href="https://reportaproblem.apple.com/">reportaproblem.apple.com</a> or write to us.'],
 ];
 const strip = (h) => h.replace(/<[^>]+>/g, '');
 
 export function support() {
   const title = 'Help: Hungry Vivu';
-  const description = 'Help with the Hungry Vivu game on this website and with the Hungry Vivu app in the App Store: sound, progress, the bedtime timer, Vivu Premium, cancelling, restoring and refunds.';
+  const description = 'Help with the Hungry Vivu game on this website and with the Hungry Vivu app: sound, progress, the bedtime timer, the grown-ups area, restoring the unlock and refunds.';
   const faq = { '@type': 'FAQPage', '@id': SITE + '/support/#faq', mainEntity: [...FAQ_WEB, ...FAQ_APP].map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: strip(a) } })) };
   const jsonld = graph(graphBase(), page('/support/', title, description, { mainEntity: { '@id': SITE + '/support/#faq' } }), faq);
   const qa = ([q, a]) => `<div class="qa"><h3>${q}</h3><p>${a}</p></div>`;
@@ -243,7 +244,7 @@ ${pageHead({ current: '/support/', title: 'Help', lede: 'Questions about the gam
 ${FAQ_WEB.map(qa).join('\n')}
 
 <h2 id="app">The Hungry Vivu app in the App Store</h2>
-<p>The Hungry Vivu app in the App Store today is version 1, a virtual pet game with a Shop. These answers are for it. Version 2, the learning game on this site, is coming soon to iPhone and iPad.</p>
+<p>Version 2 of the app is the learning game on this site, for iPhone and iPad. These answers are for it. Until it arrives as a free update, the App Store has version 1, an earlier virtual pet game.</p>
 ${FAQ_APP.map(qa).join('\n')}
 
 <h2 id="more">Still stuck?</h2>
@@ -276,7 +277,7 @@ ${pageHead({ current: '/privacy/', title: 'Privacy policy', lede: 'Hungry Vivu c
 </ul>
 
 <h2>Who we are</h2>
-<p>Hungry Vivu is made by ${MAKER}, an independent developer (“we”, “us”). This policy covers the website hungryvivu.com, the game you can play on it, and the Hungry Vivu app for iPhone: version 1, in the App Store today, and version 2 when it is released.</p>
+<p>Hungry Vivu is made by ${MAKER}, an independent developer (“we”, “us”). This policy covers the website hungryvivu.com, the game you can play on it, and the Hungry Vivu app for iPhone and iPad.</p>
 
 <h2>The game on this website</h2>
 <p>The game runs in your browser. It keeps its progress in your browser’s storage on your device: stars, Vivu’s size, the outfits Vivu has and wears, which questions have been answered, today’s playtime and whether Vivu is asleep. The settings on the Grown-ups page, such as the bedtime timer, are kept the same way. None of it is sent to us or to anyone else, and we can’t see it.</p>
@@ -288,9 +289,9 @@ ${pageHead({ current: '/privacy/', title: 'Privacy policy', lede: 'Hungry Vivu c
 <p>If you email ${mail}, Cloudflare’s email routing delivers your message to our inbox. We use your email address and message only to reply, and delete them when they are no longer needed.</p>
 
 <h2>The Hungry Vivu app</h2>
-<p>Version 1, the virtual pet game, keeps your pet’s name, game progress, coins, unlocked skins and settings on your iPhone. Its Live Activity and widget show that data on your device. The app has no accounts, ads, analytics or third-party code, and it sends nothing to us.</p>
-<p>Purchases in the app, coin packs and the Vivu Premium subscription, are made through Apple. Apple tells the app whether Premium is active; we never receive your name, Apple ID or payment details. <a href="https://www.apple.com/legal/privacy/">Apple’s privacy policy</a> covers payments.</p>
-<p>Before version 2 reaches the App Store, this policy will be updated to describe it.</p>
+<p>Version 2, the learning game for iPhone and iPad, keeps everything on the device it is played on: stars, Vivu’s size and outfits, each skill’s level and the answers given, minutes played each day, and the grown-ups’ settings such as the daily play time, sound and sky. It has no accounts, ads, analytics or third-party code, makes no internet requests of its own, and sends nothing to us. Links out of the app, the purchase and the request for a rating all sit behind a grown-up gate.</p>
+<p>The one purchase in version 2, “Unlock everything”, is made through Apple. Apple tells the app whether it was bought, also through Family Sharing; we never receive your name, Apple ID or payment details. <a href="https://www.apple.com/legal/privacy/">Apple’s privacy policy</a> covers payments. Start over, in the app’s grown-ups area, clears your child’s progress; deleting the app removes everything it keeps.</p>
+<p>Version 1, the earlier virtual pet game, keeps your pet’s name, game progress, coins, skins and settings on your iPhone, and it sends nothing to us either.</p>
 
 <h2>Children</h2>
 <p>Hungry Vivu is made for young children, and we don’t knowingly collect personal information from anyone, including children under 13. A grown-up can see and delete everything the game keeps on a device, as described above. If you think a child has sent us personal information, for example by email, write to us and we’ll delete it.</p>
@@ -313,7 +314,7 @@ ${footer()}
 // ---------- /terms/ ----------
 export function terms() {
   const title = 'Terms of use: Hungry Vivu';
-  const description = 'The terms for hungryvivu.com, the Hungry Vivu game on it, and the Hungry Vivu app, including coin packs and the Vivu Premium subscription.';
+  const description = 'The terms for hungryvivu.com, the Hungry Vivu game on it, and the Hungry Vivu app, including its one optional purchase.';
   const jsonld = graph(graphBase(), page('/terms/', title, description, { dateModified: '2026-12-12' }));
   return `${head({ title, description, pathname: '/terms/', jsonld })}
 <body>
@@ -323,7 +324,7 @@ ${pageHead({ current: '/terms/', title: 'Terms of use', lede: 'The rules for the
 <p class="meta">Effective ${UPDATED_TEXT}</p>
 
 <h2>These terms</h2>
-<p>These terms cover hungryvivu.com, the game you can play on it, and the Hungry Vivu app for iPhone, all made by ${MAKER} (“we”, “us”). By using them you agree to these terms. If you don’t agree, please don’t use them. A grown-up should read these terms for a child.</p>
+<p>These terms cover hungryvivu.com, the game you can play on it, and the Hungry Vivu app for iPhone and iPad, all made by ${MAKER} (“we”, “us”). By using them you agree to these terms. If you don’t agree, please don’t use them. A grown-up should read these terms for a child.</p>
 
 <h2>Playing on this website</h2>
 <p>The game on this website is free for personal and classroom use. Please don’t copy it, sell it, put it on another website, or take its pictures, voice or music out of it.</p>
@@ -331,13 +332,10 @@ ${pageHead({ current: '/terms/', title: 'Terms of use', lede: 'The rules for the
 <h2>The app</h2>
 <p>The app is licensed to you under Apple’s <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">standard End User License Agreement</a>, together with these terms. Where the two differ about the app, Apple’s agreement wins.</p>
 
-<h2>Purchases in version 1 of the app</h2>
-<p>Version 1, the virtual pet game in the App Store today, offers two kinds of optional purchase, both made through Apple:</p>
-<ul>
-<li><b>Coin packs</b> (Starter, Sweet Stash, Gold Rush and Mega Stash) are consumable. Coins are used only inside the app on the device where you bought them. They have no cash value and can’t be transferred, exchanged or restored.</li>
-<li><b>Vivu Premium</b> is an auto-renewing monthly subscription: $1.99 a month in the US, with the price in your country shown in the App Store before you buy. Payment is charged to your Apple ID when you confirm the purchase. It renews automatically unless you cancel at least 24 hours before the end of the current month, and your account is charged for the renewal within the 24 hours before that month ends. Manage or cancel it in your Apple ID’s subscription settings. Cancelling stops the next renewal; Premium stays on until the end of the month you’ve paid for.</li>
-</ul>
-<p>Apple handles all payments and refunds under its own terms. Prices and items may change; Apple tells subscribers before a subscription’s price changes.</p>
+<h2>The purchase in the app</h2>
+<p>Version 2 of the app, the learning game, has one optional purchase, “Unlock everything”, made through Apple. It is a one-time purchase, not a subscription. It opens Adding, Taking away, First sounds and Words for good, on every iPhone and iPad signed in to the same Apple ID, and for your family through Family Sharing. Restore purchase, in the app’s grown-ups area, brings it back on a new device. Counting, Numbers and Letters are free.</p>
+<p>Version 1, the earlier virtual pet game, no longer sells coin packs or the Vivu Premium subscription.</p>
+<p>Apple handles all payments and refunds under its own terms. The App Store shows the price in your country before you buy, and prices may change.</p>
 
 <h2>What’s ours</h2>
 <p>The game, Vivu, and its pictures, animation, recorded voice, sounds and music are © ${MAKER}. “Hungry Vivu” and Vivu are our trademarks. The fonts Andika and Bagel Fat One are used under the SIL Open Font License, whose text is published with them (<a href="/licenses/Andika-OFL.txt">Andika</a>, <a href="/licenses/BagelFatOne-OFL.txt">Bagel Fat One</a>).</p>

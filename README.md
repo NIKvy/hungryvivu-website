@@ -9,7 +9,7 @@ The website for Hungry Vivu: a learning game for kids 4 to 7, playable in the br
 | `index.html` | Home: the game in the hero, "How Vivu eats", Vivu's menu (each dish opens the game in that skill), Grown-up Facts. |
 | `play/` | The game alone, full screen. `?skill=count`, `number`, `sum`, `take`, `letter`, `sound` or `word` starts in a skill. |
 | `grown-ups/` | Every skill and level, how a meal plays, progress on this device, the bedtime timer (daily playtime), start over. |
-| `support/` | Help for the website game and for the 1.x app in the App Store (Vivu Premium, cancelling, restoring, coin packs, refunds). The 1.x app links here. |
+| `support/` | Help for the website game and for the app (version 2: the grown-ups area, restoring the unlock, refunds). The app links here. |
 | `privacy/`, `terms/` | The policies. The 1.x app links to both. |
 | `404.html` | GitHub Pages serves it for any missing address. |
 | `hungry-vivu-game.js`, `audio/`, `licenses/` | The web game, exactly as built (version 2.0.0-p3b, sha256 `0bd02ab8…`), with its sound (voice, effects, music) and the font licences. They stay side by side: the script finds `audio/` beside itself through `document.currentScript`, so it is loaded with a plain `<script>` tag (marked `data-cfasync="false"` so a Cloudflare Rocket Loader would leave it alone). `audio/voice-bundles/` is left out on purpose. |
@@ -36,4 +36,4 @@ Copy `dist/hungry-vivu-game.js`, `dist/audio/` (without `voice-bundles/`) and `d
 
 - No third-party requests: fonts, scripts and images are all served from hungryvivu.com. No cookies, analytics or ads. The privacy page says so; keep it true.
 - Until version 2.0 is in the App Store, the site says "Coming soon to iPhone and iPad" where the App Store badge will go (piece P10 puts Apple's official badge in).
-- The 1.x help (Vivu Premium at $1.99 a month, coin packs, cancelling, refunds) stays on `support/` and in `terms/` until 2.0 ships.
+- Coin packs and Vivu Premium (the 1.x app's purchases) were taken off sale on 2026-12-12, before 2.0 went to App Review; `support/`, `terms/` and `privacy/` describe version 2 and its one purchase since then.
