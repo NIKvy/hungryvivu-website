@@ -11,8 +11,9 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const SITE = 'https://hungryvivu.com';
 export const EMAIL = 'hello@hungryvivu.com';
 export const MAKER = 'Mykola Viunyk';
-export const UPDATED = '2026-12-12';            // sitemap lastmod and the policies' date
-export const UPDATED_TEXT = 'December 12, 2026';
+export const UPDATED = '2026-12-26';            // sitemap lastmod and the policies' date
+export const UPDATED_TEXT = 'December 26, 2026';
+export const APP_URL = 'https://apps.apple.com/app/id6760089803';   // Hungry Vivu: Kids Math & ABC, the App Store product page
 
 export const HV = loadKit();
 export const C = HV.C;
@@ -133,8 +134,13 @@ ${lede ? `<p class="lede">${lede}</p>` : ''}
 
 export const skip = (target = '#main', text = 'Skip to the content') => `<a class="skip" href="${target}">${text}</a>`;
 
+// Apple's official "Download on the App Store" badge (assets/img/app-store-badge.svg, unaltered, from Apple's
+// marketing tools). Apple's rules: it always links to the product page, it is at least 40 px tall on screen,
+// and it keeps clear space of a quarter of its height around it.
+export const appBadge = (h = 54) => `<a class="app-badge" href="${APP_URL}"><img src="/assets/img/app-store-badge.svg?v=${ver('assets/img/app-store-badge.svg')}" width="${Math.round(h * 119.66407 / 40)}" height="${h}" alt="Download on the App Store"></a>`;
+
 // ---------- Structured data ----------
-export const IDS = { site: SITE + '/#website', maker: SITE + '/#maker', game: SITE + '/#game' };
+export const IDS = { site: SITE + '/#website', maker: SITE + '/#maker', game: SITE + '/#game', app: SITE + '/#app' };
 export const SKILL_TEACHES = ['Counting to 10', 'Finding numbers from 0 to 20', 'Adding within 10, then 20', 'Taking away within 10, then 20', 'Matching big and little letters', 'First sounds of words', 'Dolch pre-primer and primer sight words'];
 export function graphBase() {
   return [
@@ -150,6 +156,12 @@ export function graphBase() {
       audience: { '@type': 'PeopleAudience', suggestedMinAge: 4, suggestedMaxAge: 7 },
       educationalLevel: ['Preschool', 'Kindergarten', 'Grade 1'], learningResourceType: 'Educational game',
       teaches: SKILL_TEACHES, author: { '@id': IDS.maker }, publisher: { '@id': IDS.maker },
+    },
+    {
+      '@type': 'MobileApplication', '@id': IDS.app, name: 'Hungry Vivu: Kids Math & ABC', url: APP_URL, installUrl: APP_URL,
+      description: 'The Hungry Vivu learning game for iPhone and iPad: seven skills, a grown-ups area behind a parental gate, works offline. Counting, Numbers and Letters are free; one purchase unlocks the other four.',
+      operatingSystem: 'iOS 17 or later, iPadOS 17 or later', applicationCategory: 'EducationalApplication', inLanguage: 'en',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, author: { '@id': IDS.maker }, publisher: { '@id': IDS.maker },
     },
   ];
 }

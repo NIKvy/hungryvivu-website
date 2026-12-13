@@ -1,5 +1,5 @@
 // The other pages: play (full screen), grown-ups, help, privacy, terms, and the 404.
-import { HV, C, SPEC, esc, head, footer, pageHead, skip, vivu, graph, graphBase, page, IDS, EMAIL, MAKER, UPDATED_TEXT, ver, SITE } from './site.mjs';
+import { HV, C, SPEC, esc, head, footer, pageHead, skip, vivu, graph, graphBase, page, IDS, EMAIL, MAKER, UPDATED, UPDATED_TEXT, ver, SITE, appBadge } from './site.mjs';
 
 const mail = `<a href="mailto:${EMAIL}">${EMAIL}</a>`;
 const scripts = (inline = '') => `<script src="/assets/site.js?v=${ver('assets/site.js')}"></script>
@@ -179,15 +179,16 @@ ${order.map(skillCard).join('\n')}
 <li>No sound? Turn the volume up and tap the game once more.</li>
 </ul>
 
-<h2 id="app">The app: coming soon to iPhone and iPad</h2>
-<p>The same game is coming to iPhone and iPad, with a few things only an app can do:</p>
+<h2 id="app">The app for iPhone and iPad</h2>
+<p>The same game is in the App Store for iPhone and iPad, with a few things only an app can do:</p>
 <ul>
 <li>It plays without an internet connection.</li>
 <li>A grown-up lock keeps settings, links and purchases away from small fingers.</li>
 <li>A progress page shows how each skill is going.</li>
 <li>Counting, numbers and letters stay free. One $4.99 unlock adds adding, taking away, first sounds and sight words for the whole family through Family Sharing. No subscription, no ads.</li>
 </ul>
-<p>The Hungry Vivu in the App Store today is our earlier virtual pet game. The learning game will reach it as a free update. Help for the app is on the <a href="/support/#app">Help page</a>.</p>
+<p class="badge-row">${appBadge(48)}</p>
+<p>Help for the app is on the <a href="/support/#app">Help page</a>.</p>
 
 <h2 id="privacy">Privacy, in short</h2>
 <p>Hungry Vivu collects nothing about you or your child. There are no accounts, ads, cookies or trackers, and the pages load nothing from anyone else. Progress stays in this browser. The <a href="/privacy/">privacy policy</a> says exactly what is stored and where.</p>
@@ -244,7 +245,8 @@ ${pageHead({ current: '/support/', title: 'Help', lede: 'Questions about the gam
 ${FAQ_WEB.map(qa).join('\n')}
 
 <h2 id="app">The Hungry Vivu app in the App Store</h2>
-<p>Version 2 of the app is the learning game on this site, for iPhone and iPad. These answers are for it. Until it arrives as a free update, the App Store has version 1, an earlier virtual pet game.</p>
+<p>The Hungry Vivu app is the learning game on this site, for iPhone and iPad. These answers are for it.</p>
+<p class="badge-row">${appBadge(48)}</p>
 ${FAQ_APP.map(qa).join('\n')}
 
 <h2 id="more">Still stuck?</h2>
@@ -260,7 +262,7 @@ ${footer()}
 export function privacy() {
   const title = 'Privacy policy: Hungry Vivu';
   const description = 'Hungry Vivu collects no personal information from anyone, children included. No accounts, ads, analytics, tracking or cookies. Progress stays on your device.';
-  const jsonld = graph(graphBase(), page('/privacy/', title, description, { dateModified: '2026-12-12' }));
+  const jsonld = graph(graphBase(), page('/privacy/', title, description, { dateModified: UPDATED }));
   return `${head({ title, description, pathname: '/privacy/', jsonld })}
 <body>
 ${skip()}
@@ -291,7 +293,7 @@ ${pageHead({ current: '/privacy/', title: 'Privacy policy', lede: 'Hungry Vivu c
 <h2>The Hungry Vivu app</h2>
 <p>Version 2, the learning game for iPhone and iPad, keeps everything on the device it is played on: stars, Vivu’s size and outfits, each skill’s level and the answers given, minutes played each day, and the grown-ups’ settings such as the daily play time, sound and sky. It has no accounts, ads, analytics or third-party code, makes no internet requests of its own, and sends nothing to us. Links out of the app, the purchase and the request for a rating all sit behind a grown-up gate.</p>
 <p>The one purchase in version 2, “Unlock everything”, is made through Apple. Apple tells the app whether it was bought, also through Family Sharing; we never receive your name, Apple ID or payment details. <a href="https://www.apple.com/legal/privacy/">Apple’s privacy policy</a> covers payments. Start over, in the app’s grown-ups area, clears your child’s progress; deleting the app removes everything it keeps.</p>
-<p>Version 1, the earlier virtual pet game, keeps your pet’s name, game progress, coins, skins and settings on your iPhone, and it sends nothing to us either.</p>
+<p>If you still have version 1, the earlier virtual pet game that version 2 replaced, it keeps your pet’s name, game progress, coins, skins and settings on your iPhone, and it sends nothing to us either.</p>
 
 <h2>Children</h2>
 <p>Hungry Vivu is made for young children, and we don’t knowingly collect personal information from anyone, including children under 13. A grown-up can see and delete everything the game keeps on a device, as described above. If you think a child has sent us personal information, for example by email, write to us and we’ll delete it.</p>
@@ -315,7 +317,7 @@ ${footer()}
 export function terms() {
   const title = 'Terms of use: Hungry Vivu';
   const description = 'The terms for hungryvivu.com, the Hungry Vivu game on it, and the Hungry Vivu app, including its one optional purchase.';
-  const jsonld = graph(graphBase(), page('/terms/', title, description, { dateModified: '2026-12-12' }));
+  const jsonld = graph(graphBase(), page('/terms/', title, description, { dateModified: UPDATED }));
   return `${head({ title, description, pathname: '/terms/', jsonld })}
 <body>
 ${skip()}

@@ -1,6 +1,6 @@
 // The home page: the board "B2 home (page)" from round 2, built in the locked round 3 look with the kit.
-// The hero holds the real game; the menu's dishes open it in a skill; the app is "coming soon".
-import { HV, C, esc, head, nav, footer, skip, vivu, place, sizeOf, graph, graphBase, page, IDS, EMAIL, ver } from './site.mjs';
+// The hero holds the real game; the menu's dishes open it in a skill; Apple's badge leads to the app.
+import { HV, C, esc, head, nav, footer, skip, vivu, place, sizeOf, graph, graphBase, page, IDS, EMAIL, ver, appBadge } from './site.mjs';
 
 const DAY = { sky: '#7CC4FF', light: '#CBE8FF', deep: '#55ACF2' };
 let panels = 0;
@@ -86,7 +86,7 @@ function menu() {
 <p>Served in meals of ten bites. Levels go up after a run of right answers. Tap a dish to play it.</p>
 ${group('Numbers')}
 ${group('Letters')}
-<p class="menu-foot">Every dish is free to play here. In the app, coming soon to iPhone and iPad, counting, numbers and letters stay free, and one $4.99 unlock serves the other four to the whole family.</p>
+<p class="menu-foot">Every dish is free to play here. In the app for iPhone and iPad, counting, numbers and letters stay free, and one $4.99 unlock serves the other four to the whole family.</p>
 </div>
 </div>
 </section>`;
@@ -119,7 +119,8 @@ ${['Voice that reads it all', 'Hints when stuck', 'Bedtime timer', 'Free to play
 </div>
 <div class="app-side">
 ${tag}
-${HV.html.Note({ title: 'Coming soon to iPhone and iPad.', text: 'In the app, counting, numbers and letters stay free. One $4.99 unlock serves every other dish to the whole family. No subscription, no ads.', width: 360 })}
+${HV.html.Note({ title: 'Now on iPhone and iPad.', text: 'In the app, counting, numbers and letters stay free. One $4.99 unlock serves every other dish to the whole family. No subscription, no ads.', width: 360 })}
+${appBadge(54)}
 <a class="btn btn-quiet" href="/grown-ups/">Grown-up guide</a>
 </div>
 </div>
@@ -147,7 +148,7 @@ ${nav('/')}
 <div class="hero-copy">
 <h1 class="display">Vivu only eats right answers.</h1>
 <p class="lede">A popping, munching learning game for kids 4 to 7. Counting, adding, letters, first sounds and sight words, all read out loud. Play it free, right here.</p>
-<div class="cta-row"><a class="btn" href="/play/">${play}Play now</a><span class="soon">Coming soon to iPhone and iPad</span></div>
+<div class="cta-row"><a class="btn" href="/play/">${play}Play now</a>${appBadge(54)}</div>
 <ul class="stickers"><li>No ads</li><li>Nothing tracked</li><li>Ages 4 to 7</li></ul>
 </div>
 <section class="hero-game" id="game" aria-label="Hungry Vivu, the game: pick a dish, then pop the balloon with the right answer">

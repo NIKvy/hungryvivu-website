@@ -68,8 +68,8 @@ ${skills}
 
 ## The app
 
-- Coming soon to iPhone and iPad as version 2 of the Hungry Vivu app: plays offline, has a grown-up lock and a progress page. Counting, numbers and letters are free; one $4.99 unlock adds the other four skills for the whole family through Family Sharing. No subscription, no ads, nothing collected.
-- Until then the Hungry Vivu app in the App Store is version 1, an earlier virtual pet game; its coin packs and Vivu Premium are no longer sold. Help for the app: ${SITE}/support/#app
+- In the App Store for iPhone and iPad as Hungry Vivu: Kids Math & ABC (https://apps.apple.com/app/id6760089803): plays offline, has a grown-up lock and a progress page. Counting, numbers and letters are free; one $4.99 unlock adds the other four skills for the whole family through Family Sharing. No subscription, no ads, nothing collected.
+- Version 2 replaced the earlier virtual pet game; its coin packs and Vivu Premium are no longer sold. Help for the app: ${SITE}/support/#app
 
 ## Pages
 
