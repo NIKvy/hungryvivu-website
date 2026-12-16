@@ -35,5 +35,5 @@ Copy `dist/hungry-vivu-game.js`, `dist/audio/` (without `voice-bundles/`) and `d
 ## Rules this site keeps
 
 - No third-party requests: fonts, scripts and images are all served from hungryvivu.com. No cookies, analytics or ads. The privacy page says so; keep it true.
-- Since version 2.0 is in the App Store (released 2026-12-26), the site shows Apple's official "Download on the App Store" badge (`assets/img/app-store-badge.svg`, unaltered, sha256 `a26fc5b3…`, from Apple's marketing tools) linking to https://apps.apple.com/app/id6760089803. Keep it at least 40 px tall, with clear space of a quarter of its height, and never redraw or recolour it.
+- Since version 2.0 is in the App Store (released 2026-12-16), the site shows Apple's official "Download on the App Store" badge (`assets/img/app-store-badge.svg`, unaltered, sha256 `a26fc5b3…`, from Apple's marketing tools) linking to https://apps.apple.com/app/id6760089803. Keep it at least 40 px tall, with clear space of a quarter of its height, and never redraw or recolour it.
 - Coin packs and Vivu Premium (the 1.x app's purchases) were taken off sale on 2026-12-12, before 2.0 went to App Review; `support/`, `terms/` and `privacy/` describe version 2 and its one purchase since then.

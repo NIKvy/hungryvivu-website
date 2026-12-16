@@ -11,8 +11,8 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const SITE = 'https://hungryvivu.com';
 export const EMAIL = 'hello@hungryvivu.com';
 export const MAKER = 'Mykola Viunyk';
-export const UPDATED = '2026-12-26';            // sitemap lastmod and the policies' date
-export const UPDATED_TEXT = 'December 26, 2026';
+export const UPDATED = '2026-12-16';            // sitemap lastmod and the policies' date
+export const UPDATED_TEXT = 'December 16, 2026';
 export const APP_URL = 'https://apps.apple.com/app/id6760089803';   // Hungry Vivu: Kids Math & ABC, the App Store product page
 
 export const HV = loadKit();
